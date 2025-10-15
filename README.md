@@ -1,203 +1,24 @@
-# DiaryMCP - Sistema de Diário Automático "Software Vivo"
+# DiaryMCP v2 (WIP)
 
-> Um sistema de diário inteligente para desenvolvedores que existe puramente como arquivos e é executado por qualquer IA moderna.
+Ramo `v2`: reconstrução completa do DiaryMCP a partir do zero.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.0-blue.svg)](https://github.com/Glucksberg/DiaryMCP)
+- Plano e escopo: veja `docs/v2.md`.
+- Objetivo: reestruturar arquitetura, componentes e ferramentas conforme o plano.
+- Status: em inicialização — código legado removido neste branch para iniciar do zero.
 
-## 🎯 O que é o DiaryMCP?
+## Como navegar
 
-O DiaryMCP é um **"Software Vivo"** - um sistema de diário automático que:
+- Plano detalhado: `docs/v2.md`
+- Licença: `LICENSE`
 
-- 📁 **Existe como arquivos**: Não é um programa tradicional, mas uma coleção de arquivos com regras e protocolos
-- 🤖 **É executado por IA**: Qualquer IA moderna (GPT, Claude, Gemini) pode "executar" o software lendo os arquivos
-- 🚀 **Zero configuração**: Copie a pasta para qualquer projeto e funciona instantaneamente
-- 🔒 **Totalmente privado**: Seus dados nunca saem da sua máquina
-- 🔄 **Auto-organizador**: Cria narrativas técnicas e pessoais, conecta sessões e detecta padrões
+## Próximos passos sugeridos
 
-## ⚡ Início Rápido
+- Definir o esqueleto inicial de pastas (local/, cloud/, shared/, deployment/)
+- Iniciar módulos mínimos (ex.: FastAPI de orquestrador e agente local stub)
+- Adicionar automações de desenvolvimento (linters, formatter, tasks)
+- Configurar CI simples para checagens básicas
 
-### 1. Instalação (Uma vez por projeto)
-```bash
-# Clone os arquivos base do DiaryMCP
-git clone https://github.com/Glucksberg/DiaryMCP.git
-
-# No seu projeto, com uma IA:
-"Instale o DiaryMCP neste projeto"
-```
-
-### 2. Uso Diário (Após instalado)
-```bash
-# Capturar sessão automaticamente
-./.diary/scripts/capture.sh "Implementei autenticação JWT"
-
-# Ou usar com IA:
-"Ative o DiaryMCP"
-"Capture a sessão: lutei com CORS por 2 horas mas resolvi"
-```
-
-### 3. Resultado
-```
-✅ Sessão processada com sucesso!
-
-📊 Resumo:
-- Tipo: feature (auth)
-- Produtividade: 85/100
-- Arquivos: 8 modificados
-- Conexões: 3 detectadas
-
-🎯 Próximos passos:
-- [ ] Implementar refresh tokens
-- [ ] Adicionar rate limiting
-```
-
-## 🏗️ Como Funciona
-
-### Conceito: Software Vivo
-```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Arquivos      │    │       IA        │    │   Execução      │
-│   + Regras      │ -> │   lê e segue    │ -> │   Software      │
-│   + Protocolos  │    │   instruções    │    │   "Vivo"        │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
-```
-
-### Dois Momentos Principais
-
-#### 🔧 **Instalação** (uma vez por projeto)
-- Comando: `"Instale o DiaryMCP"`
-- IA lê: `DiaryMCP/instalar.md`
-- Ação: Cria pasta `.diary/` personalizada no seu projeto
-- Resultado: Sistema instalado e configurado
-
-#### 🚀 **Ativação** (uso diário)
-- Comando: `"Ative o DiaryMCP"`  
-- IA lê: `.diary/ativar.md`
-- Ação: IA se torna o motor do diário
-- Resultado: Pode capturar sessões, gerar relatórios, etc.
-
-## 📂 Estrutura do Projeto
-
-### Arquivos Base (para distribuição)
-```
-DiaryMCP/
-├── instalar.md                 # 🚪 PONTO DE ENTRADA para instalação
-├── templates/
-│   ├── ativar.md              # Template de ativação
-│   ├── manifest.yaml          # Configurações do sistema
-│   ├── engine/
-│   │   ├── rules.md           # Regras de negócio
-│   │   ├── contracts.yaml     # Schemas de dados
-│   │   └── prompts/           # Prompts especializados
-│   └── scripts/
-│       └── capture.sh         # Script de captura
-└── docs/
-    └── protocol.md            # Documentação técnica
-```
-
-### Após Instalação (no seu projeto)
-```
-seu-projeto/
-├── src/
-├── package.json
-└── .diary/                     # 📁 PASTA INSTALADA (oculta)
-    ├── ativar.md              # 🚪 PONTO DE ENTRADA para uso diário
-    ├── manifest.yaml          # Configurado para seu projeto
-    ├── engine/                # Motor de execução
-    ├── data/                  # Seus dados do diário
-    │   ├── entries/           # Entradas organizadas por data
-    │   ├── index.json         # Grafo de conexões
-    │   └── tags.json          # Índice de tags
-    └── scripts/
-        └── capture.sh         # Script personalizado
-```
-
-## 🎨 Características Únicas
-
-### 📖 Narrativas Duplas
-Cada sessão gera duas versões complementares:
-
-**📋 Resumo Técnico**
-- Decisões arquiteturais
-- Trade-offs considerados
-- Riscos identificados
-- Checklist de retomada
-- Próximos passos concretos
-
-**📚 Narrativa Pessoal**
-- História fluida da sessão
-- Estado mental e motivações
-- Insights e descobertas
-- Como retomar o trabalho
-- Conexões com sessões anteriores
-
-### 🕸️ Sistema de Conexões
-- **Temporal**: Sessões sequenciais
-- **Branch**: Mesmo feature/branch
-- **Arquivos**: Arquivos em comum
-- **Semântica**: Tags e tópicos similares
-- **Threads**: Evolução de ideias
-
-### 🏷️ Tags Inteligentes
-```yaml
-# Auto-detecta padrões em:
-commit_messages: "feat:" → tag:feature
-file_patterns: "*.test.*" → tag:testing
-content_scan: "TODO" → tag:todo
-user_notes: "insight:" → tag:insight
-```
-
-## 🚀 Comandos Disponíveis
-
-### Captura
-```bash
-# Via script
-./.diary/scripts/capture.sh "Nota da sessão"
-
-# Via IA
-"Capture a sessão"
-"Diary: implementei cache Redis"
-"Finalizando: bug do login resolvido"
-```
-
-### Análise
-```bash
-# Via IA após ativar
-"status"                    # Estatísticas gerais
-"last"                      # Última entrada
-"search CORS"               # Buscar termo
-"report semana"             # Relatório semanal
-"connect"                   # Análise de conexões
-```
-
-## 🔧 Requisitos
-
-### Essenciais
-- **jq** (para processamento JSON)
-- **git** (recomendado, mas funciona sem)
-- **IA moderna** (GPT-4, Claude, Gemini, etc.)
-
-### Instalação de Dependências
-```bash
-# Ubuntu/Debian
-sudo apt install jq git
-
-# macOS
-brew install jq git
-
-# Windows (via Chocolatey)
-choco install jq git
-```
-
-## 📊 Exemplo de Uso Completo
-
-### 1. Instalação Inicial
-```bash
-# Baixar arquivos base
-git clone https://github.com/Glucksberg/DiaryMCP.git
-cd meu-projeto
-
-# Com IA (Claude, GPT, etc.)
+Contribuições são bem‑vindas via PRs direcionadas ao branch `v2`.
 User: "Instale o DiaryMCP neste projeto"
 IA: "Detectando projeto 'MinhaAPI'...
      Criando .diary/...
