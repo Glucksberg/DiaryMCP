@@ -1,168 +1,92 @@
-# DiaryMCP v2 (WIP)
+# DiaryMCP Federated v2
 
-Ramo `v2`: reconstrução completa do DiaryMCP a partir do zero.
+Reimplementação do DiaryMCP com arquitetura federada: orquestrador FastAPI, agentes especializados, consenso distribuído, bot Telegram e memória vetorial.
 
-- Plano e escopo: veja `docs/v2.md`.
-- Objetivo: reestruturar arquitetura, componentes e ferramentas conforme o plano.
-- Status: em inicialização — código legado removido neste branch para iniciar do zero.
-
-## Como navegar
-
-- Plano detalhado: `docs/v2.md`
+- Plano completo: `docs/v2.md`
+- Este branch (`v2`) acompanha a reconstrução do zero
 - Licença: `LICENSE`
 
-## Próximos passos sugeridos
+## Estrutura
 
-- Definir o esqueleto inicial de pastas (local/, cloud/, shared/, deployment/)
-- Iniciar módulos mínimos (ex.: FastAPI de orquestrador e agente local stub)
-- Adicionar automações de desenvolvimento (linters, formatter, tasks)
-- Configurar CI simples para checagens básicas
+- `local/` – agente local (collector, anonymizer, uploader, hooks, install)
+- `cloud/` – orquestrador (API, queue, dispatcher, consensus, agentes)
+- `shared/` – contratos, protocolos e utilidades comuns
+- `deployment/` – scripts, docker-compose, placeholders Terraform/K8s
 
-Contribuições são bem‑vindas via PRs direcionadas ao branch `v2`.
-User: "Instale o DiaryMCP neste projeto"
-IA: "Detectando projeto 'MinhaAPI'...
-     Criando .diary/...
-     ✅ DiaryMCP instalado! Use 'Ative o DiaryMCP' para começar"
-```
+## Requisitos
 
-### 2. Primeira Captura
+- Python 3.11+
+- `pip install -r requirements.txt`
+- Docker (opcional, para deploy com compose)
+- Dependências extras (opcionais): `sentence-transformers`, `pinecone-client`
+
+## Início Rápido
+
+### 1. Orquestrador (local)
+
 ```bash
-# Via script
-./.diary/scripts/capture.sh "Primeira sessão - configurando projeto"
-
-# Ou via IA
-User: "Ative o DiaryMCP"
-IA: "DiaryMCP ativo para MinhaAPI. O que deseja?"
-
-User: "Capture a sessão. Contexto: configurei Docker e banco de dados"
-IA: "Capturando... ✅ Sessão salva com 12 arquivos modificados"
+uvicorn cloud.orchestrator.api:app --reload
 ```
 
-### 3. Uso Contínuo
+Ou via Docker Compose:
+
 ```bash
-# Após algumas semanas...
-User: "Ative o DiaryMCP"
-User: "status"
-
-IA: "📊 MinhaAPI Status:
-     - 23 entradas este mês
-     - Produtividade média: 78/100
-     - 3 threads ativos (auth, cache, deploy)
-     - Última captura: 2 horas atrás"
-
-User: "report semana"
-IA: "📅 Relatório Semanal:
-     - 8 sessões, 45h estimadas
-     - Foco: 60% features, 30% bugs, 10% docs
-     - Insight da semana: Redis cache reduziu latência em 70%"
+docker compose -f cloud/docker-compose.yaml up --build
 ```
 
-## 🎯 Benefícios
+### 2. Instalar agente local
 
-### Para o Desenvolvedor
-- 🧠 **Memória externa**: Nunca esqueça contexto de projetos
-- 🔄 **Retomada rápida**: Saiba exatamente onde parou
-- 📈 **Melhoria contínua**: Veja padrões e otimize workflow
-- 🎓 **Aprendizado acelerado**: Insights são capturados e conectados
+```bash
+./local/install.sh
+```
 
-### Para a Equipe
-- 📋 **Handoffs eficientes**: Contexto completo para outros devs
-- 🔍 **Debug colaborativo**: Histórico de decisões e problemas
-- 📚 **Base de conhecimento**: Soluções ficam documentadas
-- 🎯 **Onboarding rápido**: Novos membros entendem evolução
+Cria `.diary/` com manifest, credenciais de exemplo, hooks e scripts.
 
-### Para o Projeto
-- 📊 **Métricas reais**: Produtividade e padrões baseados em dados
-- 🏗️ **Decisões documentadas**: Rastro de escolhas arquiteturais
-- ⚠️ **Riscos mapeados**: Problemas identificados ficam registrados
-- 🔄 **Evolução rastreada**: História completa do desenvolvimento
+### 3. Capturar sessão
 
-## 🤝 Compatibilidade
+```bash
+.diary/capture.sh "Implementando API de usuários"
+```
 
-### IAs Testadas
-- ✅ **GPT-4/GPT-4 Turbo** (OpenAI)
-- ✅ **Claude 3 Opus/Sonnet** (Anthropic)
-- ✅ **Gemini Pro** (Google)
-- ✅ **Cursor AI** (integração nativa)
+Fluxo local:
+1. `ContextCollector` recolhe git/arquivos/processos
+2. `DataAnonymizer` aplica regras de privacidade
+3. `CloudUploader` envia para `/captures`
 
-### Sistemas Operacionais
-- ✅ **Linux** (Ubuntu, CentOS, etc.)
-- ✅ **macOS**
-- ✅ **Windows** (via WSL recomendado)
+## Componentes do Orquestrador
 
-### Linguagens de Projeto
-- ✅ **JavaScript/TypeScript** (Node.js, React, etc.)
-- ✅ **Python** (Django, Flask, etc.)
-- ✅ **Java** (Spring, Maven, etc.)
-- ✅ **Go** (módulos Go)
-- ✅ **Rust** (Cargo)
-- ✅ **Qualquer linguagem** (modo genérico)
+- `cloud/orchestrator/api.py` – FastAPI (`/health`, `/captures`, `/sessions`)
+- `cloud/orchestrator/queue.py` – fila assíncrona para capturas
+- `cloud/orchestrator/dispatcher.py` – aciona agentes e consenso
+- `cloud/orchestrator/consensus.py` – agregação tolerante a falhas
+- `cloud/agents/` – agentes `architect`, `code_reviewer`, `storyteller`, `connector`
+- `cloud/storage/` – repositório SQLite (`DatabaseSessionRepository`) + fallback in-memory + cliente Pinecone com degradação local
 
-## 📚 Documentação Adicional
+## Bot do Telegram
 
-- [📖 Protocolo Técnico](docs/protocol.md) - Detalhes de implementação
-- [🔧 Guia de Instalação](docs/installation.md) - Instalação detalhada
-- [🎨 Personalização](docs/customization.md) - Como adaptar o sistema
-- [🔍 Troubleshooting](docs/troubleshooting.md) - Soluções para problemas
-- [🤝 Contribuindo](CONTRIBUTING.md) - Como contribuir
+```python
+from cloud.telegram import DiaryMCPBot
 
-## 🚀 Roadmap
+bot = DiaryMCPBot(token="TELEGRAM_TOKEN", orchestrator_api="http://localhost:8000")
+bot.run_polling()
+```
 
-### v1.1 (Próxima)
-- [ ] Templates de exportação (HTML, PDF)
-- [ ] Integração com calendário
-- [ ] Análise de sentiment automática
-- [ ] Suporte a screenshots
+- Comandos disponíveis: `/start`, `/status`, `/last`
+- Requer `python-telegram-bot>=20`
 
-### v1.2 (Futuro)
-- [ ] Modo colaborativo (equipes)
-- [ ] Integração com Slack/Discord
-- [ ] Dashboard web opcional
-- [ ] Plugins personalizados
+## Deploy
 
-### v2.0 (Visão)
-- [ ] IA local (sem dependência de APIs)
-- [ ] Análise de código automática
-- [ ] Sugestões preditivas
-- [ ] Métricas de bem-estar
+- `cloud/Dockerfile` + `cloud/docker-compose.yaml`
+- `deployment/scripts/deploy.sh` – `docker compose up -d --build`
+- `deployment/scripts/rollback.sh` – `docker compose down`
+- `deployment/k8s/diarymcp-deployment.yaml` – manifesto base para Kubernetes
+- `deployment/terraform/` – placeholder para IaC
 
-## 🤝 Contribuindo
+## Próximos Passos
 
-Contribuições são muito bem-vindas! Veja [CONTRIBUTING.md](CONTRIBUTING.md) para detalhes.
+- Integrar armazenamento externo (PostgreSQL/Redis) e caching de fila
+- Conectar LLMs reais e completar algoritmo de consenso bizantino
+- Expandir integrações (Pinecone completo, notificações, dashboards)
+- Automatizar CI/CD (lint, testes, build de imagens)
 
-### Como Ajudar
-- 🐛 **Reporte bugs** via Issues
-- 💡 **Sugira features** via Discussions
-- 📖 **Melhore documentação**
-- 🧪 **Teste com diferentes IAs**
-- 🔧 **Contribua com código**
-
-## 📄 Licença
-
-Este projeto está licenciado sob a licença MIT - veja [LICENSE](LICENSE) para detalhes.
-
-## ❤️ Agradecimentos
-
-- Comunidade de desenvolvedores que inspirou este projeto
-- Pesquisadores de IA que tornaram possível "software vivo"
-- Todos os beta testers que ajudaram a refinar o sistema
-
----
-
-## 🎯 Por que DiaryMCP?
-
-> *"O melhor momento para plantar uma árvore foi há 20 anos. O segundo melhor momento é agora."*
-
-O DiaryMCP planta uma árvore de conhecimento que cresce com cada sessão de código. Em poucos meses, você terá uma base de conhecimento pessoal rica, conectada e acionável.
-
-**Comece hoje. Seu eu futuro agradecerá.**
-
----
-
-<div align="center">
-
-### 🚀 [Instalar DiaryMCP](https://github.com/Glucksberg/DiaryMCP/releases) • 📖 [Documentação](docs/) • 💬 [Discussions](https://github.com/Glucksberg/DiaryMCP/discussions)
-
-*Feito com ❤️ por desenvolvedores, para desenvolvedores*
-
-</div>
+Contribuições são bem-vindas via PRs direcionadas ao branch `v2`.

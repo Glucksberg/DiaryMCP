@@ -1,0 +1,38 @@
+# DiaryMCP v2 – Configuração local
+
+project:
+  name: null
+  type: auto        # auto | python | node | go | other
+  root: '.'
+
+capture:
+  recent_hours: 4
+  include_hidden: false
+  todo_paths:
+    - '.'
+  max_todos: 200
+  depth: normal     # shallow | normal | deep
+
+environment:
+  process_keywords:
+    - python
+    - node
+    - docker
+
+privacy:
+  anonymize_data: true
+  exclude_patterns:
+    - '*.env'
+    - '*.pem'
+    - '.diary/**'
+    - '.git/**'
+  custom_rules: []
+
+consensus:
+  min_agreement: 0.66
+  validation_runs: 3
+
+cloud:
+  api_url: 'http://localhost:8000'
+  api_key: null
+  signing_key_path: '.diary/config/signing.key'

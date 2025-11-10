@@ -1,3 +1,302 @@
-# v2 data schemas (stub)
-version: 0
-entities: {}
+# DiaryMCP v2 – Data Schema
+version: 1
+
+entities:
+  session:
+    description: >-
+      Entrada principal capturada pelo agente local e consolidada no orquestrador.
+    fields:
+      session_hash:
+        type: string
+        required: true
+        example: "c0ffee42"
+      metadata:
+        $ref: "#/entities/metadata"
+      git:
+        $ref: "#/entities/git_context"
+      files:
+        $ref: "#/entities/file_changes"
+      environment:
+        $ref: "#/entities/environment_snapshot"
+      todos:
+        type: array
+        items:
+          $ref: "#/entities/todo_item"
+      performance:
+        $ref: "#/entities/performance_metrics"
+      narrative:
+        $ref: "#/entities/narrative"
+      decisions:
+        type: array
+        items:
+          $ref: "#/entities/decision"
+      risks:
+        type: array
+        items:
+          $ref: "#/entities/risk"
+      recommendations:
+        type: array
+        items:
+          $ref: "#/entities/recommendation"
+      confidence:
+        type: number
+        minimum: 0
+        maximum: 1
+        default: 0
+      created_at:
+        type: string
+        format: date-time
+      tags:
+        type: array
+        items:
+          type: string
+
+  metadata:
+    description: Metadados de captura.
+    fields:
+      timestamp:
+        type: string
+        format: date-time
+      project:
+        type: string
+      user:
+        type: string
+      machine:
+        type: string
+      branch:
+        type: string
+      session_duration:
+        type: number
+        description: Duração em segundos.
+
+  git_context:
+    fields:
+      branch:
+        type: string
+      recent_commits:
+        type: array
+        items:
+          $ref: "#/entities/git_commit"
+      current_changes:
+        type: array
+        items:
+          $ref: "#/entities/git_change"
+      uncommitted_files:
+        type: array
+        items:
+          type: string
+      untracked_files:
+        type: array
+        items:
+          type: string
+      stashes:
+        type: integer
+      merge_conflicts:
+        type: array
+        items:
+          type: string
+
+  git_commit:
+    fields:
+      hash:
+        type: string
+      message:
+        type: string
+      timestamp:
+        type: string
+        format: date-time
+      files:
+        type: integer
+
+  git_change:
+    fields:
+      file:
+        type: string
+      type:
+        enum: [added, modified, deleted, renamed]
+      lines_added:
+        type: integer
+      lines_removed:
+        type: integer
+
+  file_changes:
+    fields:
+      by_extension:
+        type: object
+        additionalProperties:
+          type: array
+          items:
+            $ref: "#/entities/file_change_entry"
+      total_changed:
+        type: integer
+      hotspots:
+        type: array
+        items:
+          $ref: "#/entities/hotspot"
+
+  file_change_entry:
+    fields:
+      path:
+        type: string
+      size:
+        type: integer
+      modified:
+        type: string
+        format: date-time
+
+  hotspot:
+    fields:
+      path:
+        type: string
+      change_count:
+        type: integer
+      churn_score:
+        type: number
+
+  environment_snapshot:
+    fields:
+      open_files:
+        type: array
+        items:
+          type: string
+      running_processes:
+        type: array
+        items:
+          $ref: "#/entities/process_info"
+      docker_containers:
+        type: array
+        items:
+          $ref: "#/entities/docker_container"
+      terminal_history:
+        type: array
+        items:
+          type: string
+      test_results:
+        $ref: "#/entities/test_report"
+
+  process_info:
+    fields:
+      pid:
+        type: integer
+      name:
+        type: string
+      command:
+        type: string
+      cpu_percent:
+        type: number
+      memory_mb:
+        type: number
+
+  docker_container:
+    fields:
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+
+  test_report:
+    fields:
+      framework:
+        type: string
+      passed:
+        type: integer
+      failed:
+        type: integer
+      skipped:
+        type: integer
+      coverage:
+        type: number
+
+  todo_item:
+    fields:
+      type:
+        enum: [TODO, FIXME, HACK, NOTE, XXX, OPTIMIZE]
+      file:
+        type: string
+      line:
+        type: integer
+      text:
+        type: string
+      context:
+        type: string
+
+  performance_metrics:
+    fields:
+      lines_added:
+        type: integer
+      commits_today:
+        type: integer
+      active_time:
+        type: number
+      focus_score:
+        type: number
+      context_switches:
+        type: integer
+
+  narrative:
+    fields:
+      technical:
+        type: string
+      personal:
+        type: string
+      combined:
+        type: string
+
+  decision:
+    fields:
+      type:
+        type: string
+      description:
+        type: string
+      impacto:
+        type: string
+      alternativas:
+        type: array
+        items:
+          type: string
+
+  risk:
+    fields:
+      type:
+        type: string
+      severity:
+        enum: [low, medium, high, critical]
+      description:
+        type: string
+      mitigacao:
+        type: string
+
+  recommendation:
+    fields:
+      prioridade:
+        enum: [low, medium, high]
+      acao:
+        type: string
+      beneficio:
+        type: string
+
+  agent_result:
+    fields:
+      agent:
+        type: string
+      analysis:
+        type: object
+      confidence:
+        type: number
+
+  consensus_output:
+    fields:
+      facts:
+        type: array
+      insights:
+        type: array
+      risks:
+        type: array
+      recommendations:
+        type: array
+      narrative:
+        type: object
+      metadata:
+        type: object

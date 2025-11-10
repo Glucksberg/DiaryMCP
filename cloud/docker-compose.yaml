@@ -1,0 +1,13 @@
+version: "3.8"
+
+services:
+  orchestrator:
+    build:
+      context: ..
+      dockerfile: cloud/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../data:/app/data
+    environment:
+      - DIARYMCP_DB_PATH=/app/data/diarymcp.sqlite

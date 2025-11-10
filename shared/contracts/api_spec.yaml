@@ -1,0 +1,184 @@
+# DiaryMCP v2 – API Specification (OpenAPI 3.1)
+openapi: 3.1.0
+info:
+  title: DiaryMCP Federated Orchestrator API
+  version: 0.1.0
+  description: >-
+    API principal responsável por receber capturas locais, coordenar agentes
+    especializados, executar consenso distribuído e prover acesso aos resultados.
+
+servers:
+  - url: http://localhost:8000
+    description: Ambiente local de desenvolvimento
+
+paths:
+  /health:
+    get:
+      summary: Status básico do orquestrador
+      operationId: getHealth
+      responses:
+        '200':
+          description: Orquestrador operacional
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /captures:
+    post:
+      summary: Recebe uma captura vinda do agente local
+      operationId: createCapture
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionPayload'
+      responses:
+        '202':
+          description: Captura aceita para processamento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AckResponse'
+        '400':
+          description: Payload inválido
+        '500':
+          description: Falha inesperada
+
+  /sessions:
+    get:
+      summary: Lista sessões armazenadas
+      operationId: listSessions
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+      responses:
+        '200':
+          description: Lista paginada de sessões
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionListResponse'
+
+  /sessions/{session_hash}:
+    get:
+      summary: Recupera uma sessão específica
+      operationId: getSession
+      parameters:
+        - name: session_hash
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Sessão encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionRecord'
+        '404':
+          description: Sessão não encontrada
+
+  /consensus/run:
+    post:
+      summary: Dispara processamento de consenso para um conjunto de sessões
+      operationId: runConsensus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsensusRequest'
+      responses:
+        '200':
+          description: Resultado do consenso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsensusResult'
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: orchestrator
+        version:
+          type: string
+          example: v2
+
+    SessionPayload:
+      $ref: '../contracts/data_schema.yaml#/entities/session'
+
+    AckResponse:
+      type: object
+      properties:
+        accepted:
+          type: boolean
+        session_hash:
+          type: string
+        queued_at:
+          type: string
+          format: date-time
+
+    SessionListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionRecord'
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+
+    SessionRecord:
+      type: object
+      properties:
+        session:
+          $ref: '#/components/schemas/SessionPayload'
+        consensus:
+          $ref: '#/components/schemas/ConsensusResult'
+        created_at:
+          type: string
+          format: date-time
+
+    ConsensusRequest:
+      type: object
+      properties:
+        session_hashes:
+          type: array
+          items:
+            type: string
+        agents:
+          type: array
+          items:
+            type: string
+        strategy:
+          type: string
+          enum: [default, strict, experimental]
+          default: default
+
+    ConsensusResult:
+      $ref: '../contracts/data_schema.yaml#/entities/consensus_output'

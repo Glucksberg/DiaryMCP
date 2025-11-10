@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+# DiaryMCP v2 – pre-commit hook exemplo
+
+CASE_PATH=".diary/cache/last_capture.json"
+
+if [[ -f "$CASE_PATH" ]]; then
+  echo "[DiaryMCP] Última captura: $(stat -c %y "$CASE_PATH" 2>/dev/null)"
+fi
+
+STAGED=$(git diff --cached --name-only | wc -l | tr -d ' ')
+if [[ "$STAGED" -gt 25 ]]; then
+  echo "[DiaryMCP] Muitos arquivos no commit. Considere rodar .diary/capture.sh" >&2
+fi

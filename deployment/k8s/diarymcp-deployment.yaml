@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: diarymcp-orchestrator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: diarymcp-orchestrator
+  template:
+    metadata:
+      labels:
+        app: diarymcp-orchestrator
+    spec:
+      containers:
+        - name: orchestrator
+          image: ghcr.io/example/diarymcp:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DIARYMCP_DB_PATH
+              value: /data/diarymcp.sqlite
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: diarymcp-data
