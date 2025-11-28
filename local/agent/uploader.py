@@ -8,6 +8,9 @@ from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
 from shared.utils import sign_payload
+from shared.utils.logging import get_logger
+
+logger = get_logger(__name__)
 
 try:  # optional dependency
     import requests  # type: ignore
@@ -42,6 +45,9 @@ class CloudUploader:
         self.timeout = timeout
 
     def upload(self, payload: Dict[str, Any]) -> UploadResult:
+        session_hash = payload.get("session_hash", "unknown")
+        logger.info("Uploading capture to %s for session_hash=%s", self.api_url, session_hash)
+
         body, extra_headers = self._prepare_body(payload)
         headers = {"Content-Type": "application/json"}
         if self.api_key:
@@ -52,6 +58,7 @@ class CloudUploader:
 
         if requests:
             try:
+                logger.debug("Using requests library for upload")
                 response = requests.post(
                     endpoint,
                     data=body,
@@ -60,13 +67,21 @@ class CloudUploader:
                     verify=self.verify_ssl,
                 )
                 parsed = self._safe_json(response.text)
+                success = response.status_code in {200, 202}
+
+                if success:
+                    logger.info("Upload successful: session_hash=%s, status=%d", session_hash, response.status_code)
+                else:
+                    logger.error("Upload failed: session_hash=%s, status=%d, error=%s", session_hash, response.status_code, response.text)
+
                 return UploadResult(
-                    success=response.status_code in {200, 202},
+                    success=success,
                     status_code=response.status_code,
                     response=parsed,
                     error=None if response.ok else response.text,
                 )
             except requests.RequestException as exc:  # pragma: no cover - network issues
+                logger.error("Upload request failed: session_hash=%s, error=%s", session_hash, exc)
                 return UploadResult(False, 0, error=str(exc), response=None)
 
         # urllib fallback

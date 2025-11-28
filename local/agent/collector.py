@@ -14,6 +14,9 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
 from shared.utils import ensure_directory, load_yaml, timestamp_now
+from shared.utils.logging import get_logger
+
+logger = get_logger(__name__)
 
 try:  # Optional dependency
     import git  # type: ignore
@@ -50,9 +53,12 @@ class ContextCollector:
     # ------------------------------------------------------------------
 
     def collect_full_context(self) -> Dict[str, Any]:
+        logger.info("Collecting full context for project: %s", self.project_root.name)
         environment = self._collect_environment()
         todos = self._collect_todos()
-        return {
+        logger.debug("Collected %d TODOs", len(todos))
+
+        context = {
             "session_hash": self._generate_session_hash(),
             "metadata": self._collect_metadata(),
             "git": self._collect_git_context(),
@@ -61,6 +67,8 @@ class ContextCollector:
             "todos": todos,
             "performance": self._collect_performance_metrics(todos=todos, environment=environment),
         }
+        logger.info("Context collection complete: session_hash=%s, todos=%d, files=%d", context["session_hash"], len(todos), context["files"]["total_changed"])
+        return context
 
     # ------------------------------------------------------------------
     # Config & helpers

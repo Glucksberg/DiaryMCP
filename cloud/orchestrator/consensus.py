@@ -8,6 +8,10 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List
 
+from shared.utils.logging import get_logger
+
+logger = get_logger(__name__)
+
 
 def _score_severity(severity: str) -> int:
     mapping = {"low": 1, "medium": 2, "high": 3, "critical": 4}
@@ -43,7 +47,10 @@ class ByzantineConsensus:
         self.min_agreement = min_agreement
 
     def achieve_consensus(self, agent_results: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+        logger.info("Achieving consensus from %d agent results", len(agent_results))
+
         if not agent_results:
+            logger.warning("No agent results provided for consensus")
             return {
                 "facts": [],
                 "insights": [],
@@ -54,9 +61,17 @@ class ByzantineConsensus:
             }
 
         facts = self._aggregate_lists(agent_results, "facts")
+        logger.debug("Aggregated %d facts", len(facts))
+
         insights = self._aggregate_lists(agent_results, "insights")
+        logger.debug("Aggregated %d insights", len(insights))
+
         risks = self._aggregate_risks(agent_results)
+        logger.debug("Aggregated %d risks", len(risks))
+
         recommendations = self._aggregate_lists(agent_results, "recommendations")
+        logger.debug("Aggregated %d recommendations", len(recommendations))
+
         narrative = self._merge_narratives(agent_results)
 
         metadata = ConsensusMetadata(
@@ -64,6 +79,15 @@ class ByzantineConsensus:
             average_confidence=self._average_confidence(agent_results.values()),
             timestamp=self._now(),
         ).to_dict()
+
+        logger.info(
+            "Consensus achieved: facts=%d, insights=%d, risks=%d, recommendations=%d, avg_confidence=%.2f",
+            len(facts),
+            len(insights),
+            len(risks),
+            len(recommendations),
+            metadata["average_confidence"],
+        )
 
         return {
             "facts": facts,

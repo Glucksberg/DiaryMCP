@@ -1,3 +1,44 @@
-#!/usr/bin/env bash
+#!/bin/bash
+# DiaryMCP - Auto-capture após commit
+# Instalado automaticamente por local/install.sh
 
-echo "[DiaryMCP] Commit registrado em $(date -Is)." >> .diary/cache/commit.log
+# Verificar se DiaryMCP está configurado
+if [ ! -d ".diary" ]; then
+    exit 0
+fi
+
+# Ler configuração
+AUTO_CAPTURE_ENABLED=$(python3 -c "
+import yaml
+try:
+    with open('.diary/config/manifest.yaml', 'r') as f:
+        config = yaml.safe_load(f)
+    enabled = config.get('auto_capture', {}).get('enabled', True)
+    print('true' if enabled else 'false')
+except:
+    print('true')  # Default: enabled
+" 2>/dev/null)
+
+if [ "$AUTO_CAPTURE_ENABLED" != "true" ]; then
+    exit 0
+fi
+
+# Capturar em background para não bloquear o commit
+{
+    # Obter mensagem do último commit
+    COMMIT_MSG=$(git log -1 --pretty=%B | head -n 1)
+    COMMIT_HASH=$(git log -1 --pretty=%h)
+
+    # Executar captura
+    if [ -x ".diary/capture.sh" ]; then
+        .diary/capture.sh "Auto-capture: [$COMMIT_HASH] $COMMIT_MSG" >> .diary/logs/auto-capture.log 2>&1
+
+        # Registrar sucesso
+        echo "[$(date -Iseconds)] Auto-capture triggered by post-commit: $COMMIT_HASH" >> .diary/logs/auto-capture.log
+    fi
+} &
+
+# Mostrar feedback rápido (não aguarda captura completa)
+echo "📸 DiaryMCP: Auto-capturing session in background..."
+
+exit 0
