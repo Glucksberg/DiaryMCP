@@ -1,0 +1,6 @@
+# Uma regra por linha. Exemplos:
+# regex::pattern::replacement
+# MINHA_SENHA
+# AWS_SECRET_KEY
+
+# Por padrão mantemos vazio e confiamos em privacy.custom_rules.

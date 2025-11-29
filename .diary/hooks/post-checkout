@@ -1,0 +1,45 @@
+#!/bin/bash
+# DiaryMCP - Auto-capture após trocar de branch
+
+# Parâmetros do git: $1=prev_head $2=new_head $3=branch_flag
+PREV_HEAD=$1
+NEW_HEAD=$2
+BRANCH_FLAG=$3
+
+# Só captura se trocou de branch (flag=1)
+if [ "$BRANCH_FLAG" != "1" ]; then
+    exit 0
+fi
+
+if [ ! -d ".diary" ]; then
+    exit 0
+fi
+
+AUTO_CAPTURE_ENABLED=$(python3 -c "
+import yaml
+try:
+    with open('.diary/config/manifest.yaml', 'r') as f:
+        config = yaml.safe_load(f)
+    enabled = config.get('auto_capture', {}).get('git_hooks', {}).get('post_checkout', True)
+    print('true' if enabled else 'false')
+except:
+    print('true')
+" 2>/dev/null)
+
+if [ "$AUTO_CAPTURE_ENABLED" != "true" ]; then
+    exit 0
+fi
+
+# Capturar em background
+{
+    NEW_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+    
+    if [ -x ".diary/capture.sh" ]; then
+        .diary/capture.sh "Auto-capture: Switched to branch $NEW_BRANCH" >> .diary/logs/auto-capture.log 2>&1
+        echo "[$(date -Iseconds)] Auto-capture triggered by post-checkout to $NEW_BRANCH" >> .diary/logs/auto-capture.log
+    fi
+} &
+
+echo "📸 DiaryMCP: Capturing branch switch..."
+
+exit 0

@@ -13,6 +13,36 @@ capture:
   max_todos: 200
   depth: normal     # shallow | normal | deep
 
+auto_capture:
+  enabled: true     # Enable/disable all auto-capture features
+
+  # Git hooks auto-capture
+  git_hooks:
+    post_commit: true     # Capture after each commit
+    post_merge: true      # Capture after merges
+    post_checkout: true   # Capture when switching branches
+
+  # Daemon file watcher (optional)
+  daemon:
+    min_interval_seconds: 300   # Minimum time between captures (5 min)
+    min_changes: 10              # Minimum file changes to trigger capture
+    watch_extensions:            # File extensions to monitor
+      - .py
+      - .js
+      - .ts
+      - .tsx
+      - .jsx
+      - .java
+      - .go
+      - .rs
+      - .c
+      - .cpp
+      - .h
+      - .hpp
+      - .cs
+      - .rb
+      - .php
+
 environment:
   process_keywords:
     - python

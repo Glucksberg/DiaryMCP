@@ -24,11 +24,13 @@ openai>=1.3.0
 anthropic>=0.7.0  # Alternative LLM provider
 tenacity>=8.2.0  # Retry logic for API calls
 
-# Vector store (optional but recommended)
+# Vector store and semantic search
 pinecone-client>=2.2.0
 sentence-transformers>=2.2.0
 torch>=2.0.0  # Required by sentence-transformers
 numpy>=1.24.0
+faiss-cpu>=1.7.4  # For local semantic search
+watchdog>=3.0.0  # For file system monitoring (daemon)
 
 # Testing
 pytest>=7.4.0

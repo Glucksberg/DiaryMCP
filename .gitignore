@@ -46,3 +46,7 @@ private/
 
 # Arquivos de configuração local específicos
 local-config.*
+
+# DiaryMCP credentials
+credentials.yaml
+.diary/config/credentials.yaml

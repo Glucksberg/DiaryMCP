@@ -2,9 +2,46 @@
 
 Reimplementação do DiaryMCP com arquitetura federada: orquestrador FastAPI, agentes especializados, consenso distribuído, bot Telegram e memória vetorial.
 
-- Plano completo: `docs/v2.md`
-- Este branch (`v2`) acompanha a reconstrução do zero
-- Licença: `LICENSE`
+**✨ Novas Features v2.1:**
+- 📸 **Auto-Capture Inteligente** - Capturas automáticas via git hooks + daemon de monitoramento
+- 🔍 **Busca Semântica Local** - Encontre capturas usando linguagem natural (100% offline)
+- 🤖 **LLM Support** - GPT-5-mini via OpenAI ou OpenRouter (com reasoning avançado)
+
+---
+
+## 🎯 Começar Agora
+
+**→ [`PRONTO_PARA_USO.md`](PRONTO_PARA_USO.md)** ← **LEIA ISTO PRIMEIRO!**
+
+Este guia contém:
+- ✅ O que foi implementado
+- 🔑 **Como configurar APIs (OpenAI/OpenRouter)**
+- 🚀 Como usar
+- 🧪 Como testar
+- ⚠️ Troubleshooting
+
+---
+
+## 📚 Documentação
+
+**→ [docs/README.md](docs/README.md)** - Índice completo da documentação
+
+### 🚀 Começar Rápido
+
+1. **[PRONTO_PARA_USO.md](PRONTO_PARA_USO.md)** - Overview e checklist
+2. **[docs/QUICK_START.md](docs/QUICK_START.md)** - Instalação passo-a-passo
+3. **[docs/CONFIGURACAO.md](docs/CONFIGURACAO.md)** - Configurar LLMs e credenciais
+
+### 📖 Guias de Uso
+
+- **[docs/AUTO_CAPTURE.md](docs/AUTO_CAPTURE.md)** - Auto-capture inteligente
+- **[docs/BUSCA_SEMANTICA.md](docs/BUSCA_SEMANTICA.md)** - Busca semântica local
+
+### 🏗️ Referência
+
+- **[docs/ARQUITETURA.md](docs/ARQUITETURA.md)** - Arquitetura do sistema
+- **[docs/ROADMAP.md](docs/ROADMAP.md)** - Roadmap e features futuras
+- **[CHANGELOG.md](CHANGELOG.md)** - Histórico de mudanças
 
 ## Estrutura
 
@@ -22,30 +59,59 @@ Reimplementação do DiaryMCP com arquitetura federada: orquestrador FastAPI, ag
 
 ## Início Rápido
 
-### 1. Orquestrador (local)
+**Para começar rapidamente**, veja o guia completo: [`docs/QUICK_START_v2.md`](docs/QUICK_START_v2.md)
+
+### 1. Instalar no seu projeto
 
 ```bash
+# Clone o DiaryMCP
+git clone <repo-url> DiaryMCP
+cd DiaryMCP
+
+# Instale dependências
+pip install -r requirements.txt
+
+# Vá para seu projeto e instale
+cd /path/to/seu/projeto
+/path/to/DiaryMCP/local/install.sh
+```
+
+### 2. Configurar (opcional)
+
+```bash
+# Editar credenciais para usar orquestrador cloud (opcional)
+nano .diary/config/credentials.yaml
+
+# Ou use 100% localmente (sem cloud)
+```
+
+### 3. Usar
+
+```bash
+# Captura manual
+.diary/capture.sh "implemented new feature"
+
+# Auto-capture já está ativo!
+git commit -m "Add login page"  # 📸 Auto-captura disparada
+
+# Busca semântica
+.diary/search.sh --index                    # Indexar (primeira vez)
+.diary/search.sh "authentication bug"       # Buscar
+
+# Daemon (opcional)
+.diary/daemon.sh start                      # Monitorar mudanças em arquivos
+```
+
+### 4. (Opcional) Orquestrador Cloud
+
+Se quiser rodar o orquestrador localmente:
+
+```bash
+# Via Python
 uvicorn cloud.orchestrator.api:app --reload
-```
 
-Ou via Docker Compose:
-
-```bash
+# Ou via Docker Compose
 docker compose -f cloud/docker-compose.yaml up --build
-```
-
-### 2. Instalar agente local
-
-```bash
-./local/install.sh
-```
-
-Cria `.diary/` com manifest, credenciais de exemplo, hooks e scripts.
-
-### 3. Capturar sessão
-
-```bash
-.diary/capture.sh "Implementando API de usuários"
 ```
 
 Fluxo local:

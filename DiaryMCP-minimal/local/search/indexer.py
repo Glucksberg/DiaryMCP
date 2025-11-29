@@ -1,0 +1,300 @@
+"""Indexer for building semantic search index from diary entries."""
+
+from __future__ import annotations
+
+import json
+import pickle
+import sqlite3
+from pathlib import Path
+from typing import Dict, List, Any
+
+from shared.utils.logging import get_logger
+
+logger = get_logger(__name__)
+
+try:
+    import faiss
+    import numpy as np
+    from sentence_transformers import SentenceTransformer
+    SEARCH_AVAILABLE = True
+except ImportError:
+    SEARCH_AVAILABLE = False
+    logger.warning(
+        "Search dependencies not installed. "
+        "Install with: pip install sentence-transformers faiss-cpu"
+    )
+
+
+class EntryIndexer:
+    """Builds and maintains semantic search index for diary entries."""
+
+    def __init__(self, diary_dir: str | Path, model_name: str = "all-MiniLM-L6-v2"):
+        """Initialize the indexer.
+
+        Args:
+            diary_dir: Path to .diary directory
+            model_name: Name of sentence-transformers model to use
+        """
+        if not SEARCH_AVAILABLE:
+            raise ImportError(
+                "Search dependencies not installed. "
+                "Install with: pip install sentence-transformers faiss-cpu"
+            )
+
+        self.diary_dir = Path(diary_dir)
+        self.index_dir = self.diary_dir / "search"
+        self.index_dir.mkdir(exist_ok=True)
+
+        # Paths
+        self.db_path = self.index_dir / "entries.db"
+        self.index_path = self.index_dir / "faiss.index"
+        self.metadata_path = self.index_dir / "metadata.pkl"
+
+        # Model
+        self.model_name = model_name
+        self.model = None
+        self.dimension = None
+
+        # Index
+        self.index = None
+        self.metadata: List[Dict[str, Any]] = []
+
+        logger.info("EntryIndexer initialized: diary_dir=%s, model=%s", diary_dir, model_name)
+
+    def _load_model(self):
+        """Load sentence transformer model."""
+        if self.model is None:
+            logger.info("Loading sentence-transformers model: %s", self.model_name)
+            self.model = SentenceTransformer(self.model_name)
+            self.dimension = self.model.get_sentence_embedding_dimension()
+            logger.info("Model loaded: dimension=%d", self.dimension)
+
+    def _init_db(self):
+        """Initialize SQLite database for entry metadata."""
+        conn = sqlite3.connect(self.db_path)
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS entries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                entry_id TEXT UNIQUE NOT NULL,
+                timestamp TEXT NOT NULL,
+                message TEXT,
+                branch TEXT,
+                commit_hash TEXT,
+                files_changed INTEGER,
+                file_path TEXT NOT NULL,
+                indexed_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_timestamp ON entries(timestamp)
+        """)
+
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_entry_id ON entries(entry_id)
+        """)
+
+        conn.commit()
+        conn.close()
+        logger.info("Database initialized: %s", self.db_path)
+
+    def _load_index(self):
+        """Load existing FAISS index and metadata."""
+        if self.index_path.exists() and self.metadata_path.exists():
+            try:
+                self.index = faiss.read_index(str(self.index_path))
+                with open(self.metadata_path, "rb") as f:
+                    self.metadata = pickle.load(f)
+                logger.info("Loaded existing index: %d entries", len(self.metadata))
+            except Exception as exc:
+                logger.warning("Failed to load index: %s. Creating new.", exc)
+                self._create_new_index()
+        else:
+            self._create_new_index()
+
+    def _create_new_index(self):
+        """Create a new FAISS index."""
+        self._load_model()
+        self.index = faiss.IndexFlatL2(self.dimension)
+        self.metadata = []
+        logger.info("Created new FAISS index: dimension=%d", self.dimension)
+
+    def _save_index(self):
+        """Save FAISS index and metadata to disk."""
+        faiss.write_index(self.index, str(self.index_path))
+        with open(self.metadata_path, "wb") as f:
+            pickle.dump(self.metadata, f)
+        logger.info("Index saved: %d entries", len(self.metadata))
+
+    def index_entry(self, entry_file: Path) -> bool:
+        """Index a single diary entry.
+
+        Args:
+            entry_file: Path to entry JSON file
+
+        Returns:
+            True if indexed successfully, False otherwise
+        """
+        try:
+            # Load entry
+            with open(entry_file) as f:
+                entry = json.load(f)
+
+            entry_id = entry_file.stem
+
+            # Check if already indexed
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            cursor.execute("SELECT id FROM entries WHERE entry_id = ?", (entry_id,))
+            if cursor.fetchone():
+                conn.close()
+                logger.debug("Entry already indexed: %s", entry_id)
+                return False
+            conn.close()
+
+            # Build searchable text
+            text_parts = []
+
+            if entry.get("message"):
+                text_parts.append(f"Message: {entry['message']}")
+
+            if entry.get("context", {}).get("git_info", {}).get("branch"):
+                text_parts.append(f"Branch: {entry['context']['git_info']['branch']}")
+
+            # Add file changes
+            changes = entry.get("data", {}).get("file_changes", [])
+            if changes:
+                changed_files = ", ".join([c.get("path", "") for c in changes[:10]])
+                text_parts.append(f"Files: {changed_files}")
+
+            # Add todos
+            todos = entry.get("data", {}).get("todos", [])
+            if todos:
+                todo_text = " | ".join([t.get("text", "")[:50] for t in todos[:5]])
+                text_parts.append(f"TODOs: {todo_text}")
+
+            searchable_text = " || ".join(text_parts)
+
+            if not searchable_text.strip():
+                logger.warning("No searchable content in entry: %s", entry_id)
+                return False
+
+            # Generate embedding
+            self._load_model()
+            embedding = self.model.encode([searchable_text])[0]
+
+            # Add to FAISS index
+            if self.index is None:
+                self._load_index()
+
+            self.index.add(np.array([embedding], dtype=np.float32))
+
+            # Add metadata
+            metadata = {
+                "entry_id": entry_id,
+                "timestamp": entry.get("timestamp"),
+                "message": entry.get("message"),
+                "branch": entry.get("context", {}).get("git_info", {}).get("branch"),
+                "commit_hash": entry.get("context", {}).get("git_info", {}).get("commit_hash"),
+                "files_changed": len(changes),
+                "file_path": str(entry_file),
+                "searchable_text": searchable_text[:500],  # Store preview
+            }
+            self.metadata.append(metadata)
+
+            # Save to database
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            cursor.execute("""
+                INSERT INTO entries (entry_id, timestamp, message, branch, commit_hash, files_changed, file_path)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (
+                entry_id,
+                metadata["timestamp"],
+                metadata["message"],
+                metadata["branch"],
+                metadata["commit_hash"],
+                metadata["files_changed"],
+                metadata["file_path"],
+            ))
+            conn.commit()
+            conn.close()
+
+            # Save index
+            self._save_index()
+
+            logger.info("Indexed entry: %s", entry_id)
+            return True
+
+        except Exception as exc:
+            logger.error("Failed to index entry %s: %s", entry_file, exc, exc_info=True)
+            return False
+
+    def index_all(self, force: bool = False) -> int:
+        """Index all entries in the diary data directory.
+
+        Args:
+            force: If True, re-index all entries even if already indexed
+
+        Returns:
+            Number of entries indexed
+        """
+        self._init_db()
+
+        if force:
+            logger.info("Force re-indexing all entries")
+            self._create_new_index()
+
+            # Clear database
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM entries")
+            conn.commit()
+            conn.close()
+        else:
+            self._load_index()
+
+        entries_dir = self.diary_dir / "data" / "entries"
+        if not entries_dir.exists():
+            logger.warning("Entries directory not found: %s", entries_dir)
+            return 0
+
+        entry_files = sorted(entries_dir.glob("*.json"))
+        indexed_count = 0
+
+        for entry_file in entry_files:
+            if self.index_entry(entry_file):
+                indexed_count += 1
+
+        logger.info("Indexing complete: %d new entries indexed", indexed_count)
+        return indexed_count
+
+    def get_stats(self) -> Dict[str, Any]:
+        """Get indexing statistics.
+
+        Returns:
+            Dictionary with statistics
+        """
+        if not self.db_path.exists():
+            return {"total_entries": 0}
+
+        conn = sqlite3.connect(self.db_path)
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT COUNT(*) FROM entries")
+        total = cursor.fetchone()[0]
+
+        cursor.execute("SELECT MIN(timestamp), MAX(timestamp) FROM entries")
+        min_ts, max_ts = cursor.fetchone()
+
+        conn.close()
+
+        return {
+            "total_entries": total,
+            "earliest_entry": min_ts,
+            "latest_entry": max_ts,
+            "index_path": str(self.index_path),
+            "db_path": str(self.db_path),
+        }

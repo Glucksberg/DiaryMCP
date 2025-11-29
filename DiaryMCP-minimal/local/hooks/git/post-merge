@@ -1,0 +1,35 @@
+#!/bin/bash
+# DiaryMCP - Auto-capture após merge
+
+if [ ! -d ".diary" ]; then
+    exit 0
+fi
+
+AUTO_CAPTURE_ENABLED=$(python3 -c "
+import yaml
+try:
+    with open('.diary/config/manifest.yaml', 'r') as f:
+        config = yaml.safe_load(f)
+    enabled = config.get('auto_capture', {}).get('git_hooks', {}).get('post_merge', True)
+    print('true' if enabled else 'false')
+except:
+    print('true')
+" 2>/dev/null)
+
+if [ "$AUTO_CAPTURE_ENABLED" != "true" ]; then
+    exit 0
+fi
+
+# Capturar em background
+{
+    BRANCH=$(git rev-parse --abbrev-ref HEAD)
+    
+    if [ -x ".diary/capture.sh" ]; then
+        .diary/capture.sh "Auto-capture: Merged into $BRANCH" >> .diary/logs/auto-capture.log 2>&1
+        echo "[$(date -Iseconds)] Auto-capture triggered by post-merge" >> .diary/logs/auto-capture.log
+    fi
+} &
+
+echo "📸 DiaryMCP: Capturing merge session..."
+
+exit 0

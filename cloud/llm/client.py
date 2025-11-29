@@ -12,10 +12,12 @@ from shared.utils.logging import get_logger
 logger = get_logger(__name__)
 
 try:
-    import openai
+    from openai import OpenAI
     from tenacity import retry, stop_after_attempt, wait_exponential
+    OPENAI_AVAILABLE = True
 except ImportError:  # pragma: no cover
-    openai = None
+    OpenAI = None
+    OPENAI_AVAILABLE = False
     # Define dummy decorator if tenacity not available
     def retry(*args, **kwargs):
         def decorator(func):
@@ -29,12 +31,17 @@ except ImportError:  # pragma: no cover
 class LLMConfig:
     """Configuration for LLM client."""
 
-    provider: str = "openai"  # openai, anthropic, local
-    model: str = "gpt-3.5-turbo"
+    provider: str = "openai"  # openai, openrouter, anthropic
+    model: str = "gpt-5-mini"  # GPT-5-mini (Aug 2025) - balanced performance/cost
     temperature: float = 0.7
     max_tokens: int = 1500
     api_key: Optional[str] = None
+    base_url: Optional[str] = None  # For OpenRouter or custom endpoints
     max_retries: int = 3
+
+    # GPT-5 specific parameters
+    verbosity: str = "medium"  # low, medium, high - controls response length
+    reasoning_level: str = "low"  # minimal, low, medium, high - thinking depth
 
 
 @dataclass
@@ -52,21 +59,38 @@ class LLMClient:
 
     def __init__(self, config: Optional[LLMConfig] = None):
         self.config = config or LLMConfig()
+        self.client = None
 
         # Get API key from config or environment
         if not self.config.api_key:
-            self.config.api_key = os.environ.get("OPENAI_API_KEY")
+            if self.config.provider == "openrouter":
+                self.config.api_key = os.environ.get("OPENROUTER_API_KEY")
+            else:
+                self.config.api_key = os.environ.get("OPENAI_API_KEY")
 
-        if self.config.provider == "openai":
-            if not openai:
+        # Set base URL for OpenRouter
+        if self.config.provider == "openrouter" and not self.config.base_url:
+            self.config.base_url = "https://openrouter.ai/api/v1"
+
+        if self.config.provider in ["openai", "openrouter"]:
+            if not OPENAI_AVAILABLE:
                 logger.error("openai library not installed. Install with: pip install openai")
-                raise ImportError("openai library required for OpenAI provider")
+                raise ImportError("openai library required for OpenAI/OpenRouter provider")
 
             if not self.config.api_key:
-                logger.warning("OPENAI_API_KEY not set. LLM calls will fail.")
+                logger.warning("%s API key not set. LLM calls will fail.", self.config.provider.upper())
             else:
-                openai.api_key = self.config.api_key
-                logger.info("LLM client initialized with provider=%s, model=%s", self.config.provider, self.config.model)
+                # Initialize OpenAI client (works for both OpenAI and OpenRouter)
+                self.client = OpenAI(
+                    api_key=self.config.api_key,
+                    base_url=self.config.base_url,
+                )
+                logger.info(
+                    "LLM client initialized: provider=%s, model=%s, base_url=%s",
+                    self.config.provider,
+                    self.config.model,
+                    self.config.base_url or "default"
+                )
 
     @retry(
         stop=stop_after_attempt(3),
@@ -99,26 +123,39 @@ class LLMClient:
 
         logger.debug("Calling LLM: model=%s, temp=%.2f, max_tokens=%d", self.config.model, temp, max_tok)
 
-        if self.config.provider == "openai":
+        if self.config.provider in ["openai", "openrouter"]:
             return self._call_openai(system_prompt, user_message, temp, max_tok)
         else:
             raise ValueError(f"Unsupported provider: {self.config.provider}")
 
     def _call_openai(self, system_prompt: str, user_message: str, temperature: float, max_tokens: int) -> LLMResponse:
-        """Call OpenAI API."""
+        """Call OpenAI API (or OpenRouter with OpenAI-compatible API)."""
         try:
-            response = openai.ChatCompletion.create(
-                model=self.config.model,
-                messages=[
+            if not self.client:
+                raise ValueError("LLM client not initialized. Check API key configuration.")
+
+            # Build request parameters
+            params = {
+                "model": self.config.model,
+                "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_message},
                 ],
-                temperature=temperature,
-                max_tokens=max_tokens,
-            )
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+            }
+
+            # Add GPT-5 specific parameters if using GPT-5 models
+            if "gpt-5" in self.config.model.lower():
+                if hasattr(self.config, 'verbosity') and self.config.verbosity:
+                    params["verbosity"] = self.config.verbosity
+                if hasattr(self.config, 'reasoning_level') and self.config.reasoning_level:
+                    params["reasoning_level"] = self.config.reasoning_level
+
+            response = self.client.chat.completions.create(**params)
 
             content = response.choices[0].message.content
-            tokens = response.usage.total_tokens
+            tokens = response.usage.total_tokens if response.usage else 0
             finish_reason = response.choices[0].finish_reason
 
             logger.info("LLM call successful: tokens=%d, finish_reason=%s", tokens, finish_reason)

@@ -1,0 +1,68 @@
+# DiaryMCP v2 – Configuração local
+
+project:
+  name: null
+  type: auto        # auto | python | node | go | other
+  root: '.'
+
+capture:
+  recent_hours: 4
+  include_hidden: false
+  todo_paths:
+    - '.'
+  max_todos: 200
+  depth: normal     # shallow | normal | deep
+
+auto_capture:
+  enabled: true     # Enable/disable all auto-capture features
+
+  # Git hooks auto-capture
+  git_hooks:
+    post_commit: true     # Capture after each commit
+    post_merge: true      # Capture after merges
+    post_checkout: true   # Capture when switching branches
+
+  # Daemon file watcher (optional)
+  daemon:
+    min_interval_seconds: 300   # Minimum time between captures (5 min)
+    min_changes: 10              # Minimum file changes to trigger capture
+    watch_extensions:            # File extensions to monitor
+      - .py
+      - .js
+      - .ts
+      - .tsx
+      - .jsx
+      - .java
+      - .go
+      - .rs
+      - .c
+      - .cpp
+      - .h
+      - .hpp
+      - .cs
+      - .rb
+      - .php
+
+environment:
+  process_keywords:
+    - python
+    - node
+    - docker
+
+privacy:
+  anonymize_data: true
+  exclude_patterns:
+    - '*.env'
+    - '*.pem'
+    - '.diary/**'
+    - '.git/**'
+  custom_rules: []
+
+consensus:
+  min_agreement: 0.66
+  validation_runs: 3
+
+cloud:
+  api_url: 'http://localhost:8000'
+  api_key: null
+  signing_key_path: '.diary/config/signing.key'
