@@ -50,7 +50,15 @@ local-config.*
 # DiaryMCP - dados locais e credenciais
 credentials.yaml
 .diary/config/credentials.yaml
-.diary/data/           # Capturas locais (podem conter dados sensíveis)
-.diary/cache/          # Cache temporário
-.diary/search/         # Índices de busca (gerados automaticamente)
-.diary/logs/           # Logs do daemon
+
+# Capturas locais (podem conter dados sensíveis)
+.diary/data/
+
+# Cache temporário
+.diary/cache/
+
+# Índices de busca (gerados automaticamente)
+.diary/search/
+
+# Logs do daemon
+.diary/logs/
