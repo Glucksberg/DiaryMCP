@@ -34,14 +34,10 @@ class LLMConfig:
     provider: str = "openai"  # openai, openrouter, anthropic
     model: str = "gpt-5-mini"  # GPT-5-mini (Aug 2025) - balanced performance/cost
     temperature: float = 0.7
-    max_tokens: int = 1500
+    max_tokens: int = 4000  # Increased for complex JSON responses
     api_key: Optional[str] = None
     base_url: Optional[str] = None  # For OpenRouter or custom endpoints
     max_retries: int = 3
-
-    # GPT-5 specific parameters
-    verbosity: str = "medium"  # low, medium, high - controls response length
-    reasoning_level: str = "low"  # minimal, low, medium, high - thinking depth
 
 
 @dataclass
