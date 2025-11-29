@@ -152,11 +152,6 @@ class LLMClient:
                 params["max_completion_tokens"] = max_tokens
                 # GPT-5 only accepts temperature=1
                 params["temperature"] = 1
-                # Add GPT-5 specific parameters
-                if hasattr(self.config, 'verbosity') and self.config.verbosity:
-                    params["verbosity"] = self.config.verbosity
-                if hasattr(self.config, 'reasoning_level') and self.config.reasoning_level:
-                    params["reasoning_level"] = self.config.reasoning_level
             else:
                 # Standard OpenAI parameters
                 params["temperature"] = temperature
