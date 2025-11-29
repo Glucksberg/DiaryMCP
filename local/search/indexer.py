@@ -144,6 +144,18 @@ class EntryIndexer:
 
             entry_id = entry_file.stem
 
+            # Check for enriched version (with cloud analysis)
+            enriched_path = entry_file.parent.parent / "cache" / f"enriched_{entry_file.name}"
+            if enriched_path.exists():
+                try:
+                    with open(enriched_path) as f:
+                        enriched = json.load(f)
+                    # Merge enriched data (cloud_analysis)
+                    entry.update(enriched)
+                    logger.debug("Using enriched entry with cloud analysis: %s", entry_id)
+                except Exception as e:
+                    logger.warning("Failed to load enriched entry %s: %s", entry_id, e)
+
             # Check if already indexed
             conn = sqlite3.connect(self.db_path)
             cursor = conn.cursor()
@@ -174,6 +186,27 @@ class EntryIndexer:
             if todos:
                 todo_text = " | ".join([t.get("text", "")[:50] for t in todos[:5]])
                 text_parts.append(f"TODOs: {todo_text}")
+
+            # Add cloud analysis if available (from enriched entries)
+            if "cloud_analysis" in entry:
+                cloud = entry["cloud_analysis"]
+
+                # Add narrative/summary
+                narrative = cloud.get("narrative", {})
+                if narrative.get("technical"):
+                    text_parts.append(f"Analysis: {narrative['technical']}")
+
+                # Add risks
+                risks = cloud.get("risks", [])
+                if risks:
+                    risk_text = " | ".join([r.get("risk", {}).get("description", "")[:80] for r in risks[:5]])
+                    text_parts.append(f"Risks: {risk_text}")
+
+                # Add recommendations
+                recs = cloud.get("recommendations", [])
+                if recs:
+                    rec_text = " | ".join([r.get("action", "")[:80] for r in recs[:3]])
+                    text_parts.append(f"Recommendations: {rec_text}")
 
             searchable_text = " || ".join(text_parts)
 

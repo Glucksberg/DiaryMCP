@@ -1,0 +1,703 @@
+{
+  "environment": {
+    "docker_containers": [],
+    "open_files": [],
+    "running_processes": [
+      {
+        "command": "/usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal",
+        "cpu_percent": 0.0,
+        "memory_mb": 4.25,
+        "name": "unattended-upgr",
+        "pid": 910
+      },
+      {
+        "command": "/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock",
+        "cpu_percent": 0.0,
+        "memory_mb": 19.46,
+        "name": "dockerd",
+        "pid": 1038
+      },
+      {
+        "command": "node /root/.pm2/modules/pm2-logrotate/node_modules/pm2-log",
+        "cpu_percent": 0.0,
+        "memory_mb": 18.5,
+        "name": "node /root/.pm2",
+        "pid": 1291
+      },
+      {
+        "command": "node /root/CloudFarm/apps/backend/src/index.js            ",
+        "cpu_percent": 0.0,
+        "memory_mb": 33.2,
+        "name": "node /root/Clou",
+        "pid": 252482
+      },
+      {
+        "command": "node /root/contas/src/index.js                            ",
+        "cpu_percent": 0.0,
+        "memory_mb": 30.55,
+        "name": "node /root/cont",
+        "pid": 314700
+      },
+      {
+        "command": "/usr/bin/python3 /usr/bin/fail2ban-server -xf start",
+        "cpu_percent": 0.0,
+        "memory_mb": 24.12,
+        "name": "fail2ban-server",
+        "pid": 396997
+      },
+      {
+        "command": "/root/.cursor-server/bin/60d42bed27e5775c43ec0428d8c653c49e58e260/node /root/.cursor-server/bin/60d42bed27e5775c43ec0428d8c653c49e58e260/out/server-main.js --start-server --host=127.0.0.1 --port 0 --connection-token-file /run/user/0/cursor-remote-code.token.6ca0869f6193ac0d40fa6ae74ed01260 --telemetry-level off --enable-remote-auto-shutdown --accept-server-license-terms",
+        "cpu_percent": 0.0,
+        "memory_mb": 110.02,
+        "name": "node",
+        "pid": 400976
+      },
+      {
+        "command": "/root/.cursor-server/bin/60d42bed27e5775c43ec0428d8c653c49e58e260/node /root/.cursor-server/bin/60d42bed27e5775c43ec0428d8c653c49e58e260/out/bootstrap-fork --type=ptyHost --logsPath /root/.cursor-server/data/logs/20251127T105008",
+        "cpu_percent": 0.0,
+        "memory_mb": 40.87,
+        "name": "node",
+        "pid": 401098
+      },
+      {
+        "command": "/root/.cursor-server/bin/60d42bed27e5775c43ec0428d8c653c49e58e260/node --dns-result-order=ipv4first /root/.cursor-server/bin/60d42bed27e5775c43ec0428d8c653c49e58e260/out/bootstrap-fork --type=extensionHost --transformURIs --useHostProxy=false",
+        "cpu_percent": 0.0,
+        "memory_mb": 312.55,
+        "name": "node",
+        "pid": 600174
+      },
+      {
+        "command": "/root/.cursor-server/bin/60d42bed27e5775c43ec0428d8c653c49e58e260/node /root/.cursor-server/bin/60d42bed27e5775c43ec0428d8c653c49e58e260/out/bootstrap-fork --type=fileWatcher",
+        "cpu_percent": 0.0,
+        "memory_mb": 15.79,
+        "name": "node",
+        "pid": 600195
+      },
+      {
+        "command": "/root/.cursor-server/bin/60d42bed27e5775c43ec0428d8c653c49e58e260/node /root/.cursor-server/bin/60d42bed27e5775c43ec0428d8c653c49e58e260/extensions/markdown-language-features/dist/serverWorkerMain --node-ipc --clientProcessId=600174",
+        "cpu_percent": 0.0,
+        "memory_mb": 15.04,
+        "name": "node",
+        "pid": 606878
+      },
+      {
+        "command": "/root/.cursor-server/bin/60d42bed27e5775c43ec0428d8c653c49e58e260/node /root/.cursor-server/bin/60d42bed27e5775c43ec0428d8c653c49e58e260/extensions/json-language-features/server/dist/node/jsonServerMain --node-ipc --clientProcessId=600174",
+        "cpu_percent": 0.0,
+        "memory_mb": 11.09,
+        "name": "node",
+        "pid": 692814
+      },
+      {
+        "command": "/root/.cursor-server/bin/60d42bed27e5775c43ec0428d8c653c49e58e260/node /root/.cursor-server/bin/multiplex-server/3ce73d09cffc8f33c6d911e972bd0f6dabbe3e26e810844be8060e6b10987db8.js b0379dab-602c-487a-a986-957c4e68491f 0",
+        "cpu_percent": 0.0,
+        "memory_mb": 17.58,
+        "name": "node",
+        "pid": 932911
+      },
+      {
+        "command": "python3 -m local.agent.cli capture Auto-capture: [117d461] Install DiaryMCP with auto-capture --project-root /root/DiaryMCP",
+        "cpu_percent": 0.0,
+        "memory_mb": 32.37,
+        "name": "python3",
+        "pid": 1018770
+      }
+    ],
+    "terminal_history": [
+      "pm2 start ecosystem.config.js",
+      "droid",
+      "pm2 restart all",
+      "cd",
+      "mkdir script-conversao",
+      "cd script-conversao",
+      "droid",
+      ". \"\\root\\.cursor-server\\bin\\ef979b1b43d85eee2a274c25fd62d5502006e420/out/vs/workbench/contrib/terminal/common/scripts/shellIntegration-bash.sh\"",
+      "pm2 list",
+      "pm2 restart contas-bot",
+      "droid",
+      ". \"\\root\\.cursor-server\\bin\\60d42bed27e5775c43ec0428d8c653c49e58e260/out/vs/workbench/contrib/terminal/common/scripts/shellIntegration-bash.sh\"",
+      "ls",
+      "cd DiaryMCP",
+      "ls",
+      ". \"\\root\\.cursor-server\\bin\\60d42bed27e5775c43ec0428d8c653c49e58e260/out/vs/workbench/contrib/terminal/common/scripts/shellIntegration-bash.sh\"",
+      "git status",
+      "git fetch",
+      "git status",
+      "claude"
+    ],
+    "test_results": {
+      "coverage": null,
+      "failed": 0,
+      "framework": null,
+      "passed": 0,
+      "skipped": 0
+    }
+  },
+  "files": {
+    "by_extension": {
+      "(no ext)": [
+        {
+          "modified": "2025-11-29T07:45:21.591563",
+          "path": "DiaryMCP-minimal/LICENSE",
+          "size": 1078
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/hooks/git/pre-commit",
+          "size": 399
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/hooks/git/post-commit",
+          "size": 1230
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/hooks/git/post-checkout",
+          "size": 1106
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/hooks/git/post-merge",
+          "size": 863
+        }
+      ],
+      ".gz": [
+        {
+          "modified": "2025-11-29T07:45:21.606563",
+          "path": "DiaryMCP-minimal.tar.gz",
+          "size": 70373
+        }
+      ],
+      ".js": [
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/hooks/ide/vscode-extension.js",
+          "size": 566
+        }
+      ],
+      ".md": [
+        {
+          "modified": "2025-11-29T07:45:21.590563",
+          "path": "DiaryMCP-minimal/README.md",
+          "size": 4894
+        },
+        {
+          "modified": "2025-11-29T07:45:21.594563",
+          "path": "DiaryMCP-minimal/INSTALL.md",
+          "size": 2207
+        }
+      ],
+      ".py": [
+        {
+          "modified": "2025-11-29T07:45:21.587563",
+          "path": "DiaryMCP-minimal/shared/utils/logging.py",
+          "size": 1921
+        },
+        {
+          "modified": "2025-11-29T07:45:21.587563",
+          "path": "DiaryMCP-minimal/shared/utils/validators.py",
+          "size": 2249
+        },
+        {
+          "modified": "2025-11-29T07:45:21.587563",
+          "path": "DiaryMCP-minimal/shared/utils/helpers.py",
+          "size": 1360
+        },
+        {
+          "modified": "2025-11-29T07:45:21.587563",
+          "path": "DiaryMCP-minimal/shared/utils/__init__.py",
+          "size": 819
+        },
+        {
+          "modified": "2025-11-29T07:45:21.587563",
+          "path": "DiaryMCP-minimal/shared/utils/crypto.py",
+          "size": 4908
+        },
+        {
+          "modified": "2025-11-29T07:45:21.585563",
+          "path": "DiaryMCP-minimal/local/daemon/watcher.py",
+          "size": 6390
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/daemon/__init__.py",
+          "size": 161
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/agent/cache.py",
+          "size": 1170
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/agent/anonymizer.py",
+          "size": 3585
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/agent/uploader.py",
+          "size": 4383
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/agent/cli.py",
+          "size": 6039
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/agent/collector.py",
+          "size": 16666
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/agent/__init__.py",
+          "size": 266
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/search/searcher.py",
+          "size": 7046
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/search/__init__.py",
+          "size": 166
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/search/indexer.py",
+          "size": 9990
+        }
+      ],
+      ".pyc": [
+        {
+          "modified": "2025-11-29T08:18:16.599554",
+          "path": "local/agent/__pycache__/collector.cpython-312.pyc",
+          "size": 21516
+        },
+        {
+          "modified": "2025-11-29T08:18:16.719553",
+          "path": "local/agent/__pycache__/uploader.cpython-312.pyc",
+          "size": 6195
+        },
+        {
+          "modified": "2025-11-29T08:18:16.895552",
+          "path": "local/agent/__pycache__/cli.cpython-312.pyc",
+          "size": 8520
+        },
+        {
+          "modified": "2025-11-29T07:45:21.587563",
+          "path": "DiaryMCP-minimal/shared/utils/__pycache__/__init__.cpython-312.pyc",
+          "size": 817
+        },
+        {
+          "modified": "2025-11-29T07:45:21.587563",
+          "path": "DiaryMCP-minimal/shared/utils/__pycache__/validators.cpython-312.pyc",
+          "size": 3272
+        },
+        {
+          "modified": "2025-11-29T07:45:21.587563",
+          "path": "DiaryMCP-minimal/shared/utils/__pycache__/helpers.cpython-312.pyc",
+          "size": 2789
+        },
+        {
+          "modified": "2025-11-29T07:45:21.587563",
+          "path": "DiaryMCP-minimal/shared/utils/__pycache__/logging.cpython-312.pyc",
+          "size": 2652
+        },
+        {
+          "modified": "2025-11-29T07:45:21.587563",
+          "path": "DiaryMCP-minimal/shared/utils/__pycache__/crypto.cpython-312.pyc",
+          "size": 8153
+        },
+        {
+          "modified": "2025-11-29T07:45:21.585563",
+          "path": "DiaryMCP-minimal/local/daemon/__pycache__/__init__.cpython-312.pyc",
+          "size": 304
+        },
+        {
+          "modified": "2025-11-29T07:45:21.585563",
+          "path": "DiaryMCP-minimal/local/daemon/__pycache__/watcher.cpython-312.pyc",
+          "size": 8271
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/agent/__pycache__/collector.cpython-312.pyc",
+          "size": 20871
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/agent/__pycache__/__init__.cpython-312.pyc",
+          "size": 405
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/agent/__pycache__/cache.cpython-312.pyc",
+          "size": 2477
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/agent/__pycache__/uploader.cpython-312.pyc",
+          "size": 5291
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/agent/__pycache__/cli.cpython-312.pyc",
+          "size": 5236
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/agent/__pycache__/anonymizer.cpython-312.pyc",
+          "size": 5548
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/search/__pycache__/__init__.cpython-312.pyc",
+          "size": 328
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/search/__pycache__/searcher.cpython-312.pyc",
+          "size": 8470
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/search/__pycache__/indexer.cpython-312.pyc",
+          "size": 13945
+        }
+      ],
+      ".sh": [
+        {
+          "modified": "2025-11-29T06:28:05.969393",
+          "path": "create-minimal-package.sh",
+          "size": 4141
+        },
+        {
+          "modified": "2025-11-29T08:04:53.809744",
+          "path": "install-complete.sh",
+          "size": 10267
+        },
+        {
+          "modified": "2025-11-29T07:34:07.410751",
+          "path": "local/install.sh",
+          "size": 5583
+        },
+        {
+          "modified": "2025-11-29T08:05:01.241687",
+          "path": "DiaryMCP-minimal/install-complete.sh",
+          "size": 10267
+        },
+        {
+          "modified": "2025-11-29T07:34:15.260689",
+          "path": "local/scripts/capture.sh",
+          "size": 427
+        },
+        {
+          "modified": "2025-11-29T07:34:34.061542",
+          "path": "local/scripts/daemon.sh",
+          "size": 4212
+        },
+        {
+          "modified": "2025-11-29T07:34:23.851622",
+          "path": "local/scripts/search.sh",
+          "size": 7960
+        },
+        {
+          "modified": "2025-11-29T07:45:21.585563",
+          "path": "DiaryMCP-minimal/local/install.sh",
+          "size": 5583
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/scripts/capture.sh",
+          "size": 427
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/scripts/daemon.sh",
+          "size": 4212
+        },
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/scripts/search.sh",
+          "size": 7960
+        }
+      ],
+      ".txt": [
+        {
+          "modified": "2025-11-29T07:45:21.589563",
+          "path": "DiaryMCP-minimal/requirements.txt",
+          "size": 847
+        }
+      ],
+      ".vim": [
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/hooks/ide/vim-plugin.vim",
+          "size": 284
+        }
+      ],
+      ".yaml": [
+        {
+          "modified": "2025-11-29T07:45:21.584563",
+          "path": "DiaryMCP-minimal/local/config/credentials.example.yaml",
+          "size": 5260
+        }
+      ],
+      ".zip": [
+        {
+          "modified": "2025-11-29T07:45:21.622563",
+          "path": "DiaryMCP-minimal.zip",
+          "size": 99483
+        }
+      ]
+    },
+    "hotspots": [
+      {
+        "change_count": 1,
+        "churn_score": 0.2,
+        "path": "DiaryMCP-minimal.tar.gz"
+      },
+      {
+        "change_count": 1,
+        "churn_score": 0.2,
+        "path": "DiaryMCP-minimal.zip"
+      },
+      {
+        "change_count": 1,
+        "churn_score": 0.2,
+        "path": "create-minimal-package.sh"
+      },
+      {
+        "change_count": 1,
+        "churn_score": 0.2,
+        "path": "install-complete.sh"
+      },
+      {
+        "change_count": 1,
+        "churn_score": 0.2,
+        "path": "local/install.sh"
+      },
+      {
+        "change_count": 1,
+        "churn_score": 0.2,
+        "path": "DiaryMCP-minimal/install-complete.sh"
+      },
+      {
+        "change_count": 1,
+        "churn_score": 0.2,
+        "path": "local/scripts/capture.sh"
+      },
+      {
+        "change_count": 1,
+        "churn_score": 0.2,
+        "path": "local/scripts/daemon.sh"
+      },
+      {
+        "change_count": 1,
+        "churn_score": 0.2,
+        "path": "local/scripts/search.sh"
+      },
+      {
+        "change_count": 1,
+        "churn_score": 0.2,
+        "path": "DiaryMCP-minimal/local/install.sh"
+      }
+    ],
+    "total_changed": 59
+  },
+  "git": {
+    "branch": "v2",
+    "current_changes": [],
+    "merge_conflicts": [],
+    "recent_commits": [
+      {
+        "files": 103,
+        "hash": "117d461d",
+        "message": "Install DiaryMCP with auto-capture",
+        "timestamp": "2025-11-29T08:18:16+00:00"
+      },
+      {
+        "files": 27,
+        "hash": "56badc4a",
+        "message": "feat: Implementa\u00e7\u00e3o de utilit\u00e1rios de seguran\u00e7a e valida\u00e7\u00e3o + an\u00e1lise completa do projeto v2\n\n- Adiciona shared/utils/crypto.py: Implementa\u00e7\u00e3o de criptografia com suporte a Fernet e fallback XOR+HMAC para assinatura e encripta\u00e7\u00e3o de payloads\n- Adiciona shared/utils/validators.py: Valida\u00e7\u00e3o estrutural de payloads de sess\u00e3o e entrada de consenso com checagem de tipos e campos obrigat\u00f3rios\n- Atualiza README.md: Melhoria da documenta\u00e7\u00e3o com estrutura mais clara, requisitos atualizados e pr\u00f3ximos passos definidos\n- Modifica cloud/agents/__init__.py: Integra\u00e7\u00e3o de suporte a LLM nos agentes base com fallback autom\u00e1tico para heur\u00edsticas\n\ndocs: Relat\u00f3rio completo de revis\u00e3o do DiaryMCP v2 (docs/Relatorio_v2_atual.28.11.25.md)\n\n- An\u00e1lise detalhada identificando 14 falhas cr\u00edticas e estruturais\n- Consenso bizantino n\u00e3o implementado (apenas agrega\u00e7\u00e3o simples por votos)\n- Agentes sem IA real (heur\u00edsticas hardcoded sem LLMs)\n- Fila sem persist\u00eancia (perda de dados em crashes)\n- Bot Telegram minimalista (apenas 3 comandos vs 15 prometidos)\n- Aus\u00eancia total de testes (cobertura 0%)\n- Depend\u00eancias n\u00e3o documentadas (sentence-transformers, pinecone-client, openai faltando)\n- Configura\u00e7\u00e3o fragmentada e inconsist\u00eancia de idioma\n- Seguran\u00e7a fraca (sem autentica\u00e7\u00e3o, SSL bypass poss\u00edvel)\n- Scripts de instala\u00e7\u00e3o quebrados\n- Logging inexistente e thread-safety duvidosa\n\n- Pontos positivos: arquitetura bem pensada, c\u00f3digo limpo, fallbacks robustos\n- Recomenda\u00e7\u00f5es priorizadas: testes, LLMs reais, autentica\u00e7\u00e3o, depend\u00eancias, logging\n- Conclus\u00e3o: projeto 25% implementado vs documenta\u00e7\u00e3o (priorizar funcionalidades core)\n\nBREAKING CHANGES:\n- Estrutura de valida\u00e7\u00e3o mais rigorosa pode rejeitar payloads anteriormente aceitos\n- Requisitos de depend\u00eancias opcionais agora documentados (sentence-transformers, pinecone-client)\n\nCloses: an\u00e1lise de implementa\u00e7\u00e3o vs documenta\u00e7\u00e3o v2.md",
+        "timestamp": "2025-11-28T06:54:55+00:00"
+      },
+      {
+        "files": 1,
+        "hash": "f3fed7e9",
+        "message": "docs",
+        "timestamp": "2025-11-28T00:44:08+00:00"
+      },
+      {
+        "files": 55,
+        "hash": "33dae4dd",
+        "message": "feat(v2): implementa\u00e7\u00e3o completa da arquitetura federada\n\n- 4 agentes especializados implementados\n- Sistema de consenso bizantino\n- Integra\u00e7\u00e3o Pinecone para busca vetorial\n- Bot Telegram completo\n- Deploy com K8s e Terraform\n- Collector expandido (+434 linhas)\n- Schema de dados expandido (+305 linhas)",
+        "timestamp": "2025-11-10T04:34:11+00:00"
+      },
+      {
+        "files": 16,
+        "hash": "f6b99aae",
+        "message": "v2: scaffold inicial (local/, cloud/, shared/, deployment/) com stubs",
+        "timestamp": "2025-10-15T15:58:14+00:00"
+      },
+      {
+        "files": 17,
+        "hash": "8ae0e8d2",
+        "message": "v2: reset repository; keep essentials (README, LICENSE, docs/v2.md)",
+        "timestamp": "2025-10-15T15:58:14+00:00"
+      },
+      {
+        "files": 32,
+        "hash": "257219cc",
+        "message": "instalacao automatica",
+        "timestamp": "2025-09-01T05:39:23+00:00"
+      },
+      {
+        "files": 9,
+        "hash": "fd88dd8a",
+        "message": "updates no installer e logica",
+        "timestamp": "2025-08-31T20:55:32+00:00"
+      },
+      {
+        "files": 11,
+        "hash": "288903f3",
+        "message": "melhorias em mensagme de sucess oe criacao da pasta do instalador",
+        "timestamp": "2025-08-31T20:20:18+00:00"
+      },
+      {
+        "files": 14,
+        "hash": "58a1cc2a",
+        "message": "feat: Implementa\u00e7\u00e3o inicial do DiaryMCP v1.0 - Sonnet4\n\n- Sistema de di\u00e1rio autom\u00e1tico 'Software Vivo' para desenvolvedores\n- Arquitetura baseada em arquivos executados por IA\n- Sistema completo de captura, an\u00e1lise e gera\u00e7\u00e3o de narrativas\n- Templates personaliz\u00e1veis para diferentes projetos\n- Scripts de captura autom\u00e1tica com suporte multi-OS\n- Documenta\u00e7\u00e3o completa incluindo protocolo t\u00e9cnico\n- Estrutura modular e extens\u00edvel\n- Suporte a conex\u00f5es sem\u00e2nticas entre sess\u00f5es\n- An\u00e1lise de produtividade e padr\u00f5es de desenvolvimento\n\nComponentes principais:\n- instalar.md: Ponto de entrada para instala\u00e7\u00e3o\n- templates/: Sistema completo de templates\n- engine/: Motor de execu\u00e7\u00e3o com regras e prompts\n- docs/: Documenta\u00e7\u00e3o t\u00e9cnica detalhada\n- scripts/: Scripts de captura automatizada\n\nEsta vers\u00e3o foi desenvolvida com Claude Sonnet 4 e implementa\ntodas as especifica\u00e7\u00f5es do prompt mestre original.",
+        "timestamp": "2025-08-30T08:12:58+00:00"
+      }
+    ],
+    "stashes": 0,
+    "uncommitted_files": [],
+    "untracked_files": []
+  },
+  "metadata": {
+    "branch": "v2",
+    "machine": "ubuntu-2gb-ash-1",
+    "note": "Auto-capture: [117d461] Install DiaryMCP with auto-capture",
+    "project": "DiaryMCP",
+    "session_duration": 0.54,
+    "timestamp": "2025-11-29T08:18:17.442227+00:00",
+    "user": "root"
+  },
+  "performance": {
+    "active_time": 0.71,
+    "commits_today": 1,
+    "context_switches": 14,
+    "focus_score": 93,
+    "lines_added": 0
+  },
+  "session_hash": "78b23a095df9527f",
+  "todos": [
+    {
+      "context": "{\"text\": \"TODO: add unit tests for auth\"},",
+      "file": "tests/test_semantic_search.py",
+      "line": 101,
+      "text": "add unit tests for auth\"},",
+      "type": "TODO"
+    },
+    {
+      "context": "\"context\": \"# TODO: Refactor this function\",",
+      "file": "tests/conftest.py",
+      "line": 72,
+      "text": "Refactor this function\",",
+      "type": "TODO"
+    },
+    {
+      "context": ".diary/search.sh \"TODO refactor this later\"",
+      "file": "docs/BUSCA_SEMANTICA.md",
+      "line": 207,
+      "text": "refactor this later\"",
+      "type": "TODO"
+    },
+    {
+      "context": "# TODO scanning",
+      "file": "local/agent/collector.py",
+      "line": 274,
+      "text": "scanning",
+      "type": "TODO"
+    },
+    {
+      "context": "\"\"\"Test TODO collection.\"\"\"",
+      "file": "tests/unit/test_collector.py",
+      "line": 85,
+      "text": "collection.\"\"\"",
+      "type": "TODO"
+    },
+    {
+      "context": "# TODO: Fix this bug",
+      "file": "tests/unit/test_collector.py",
+      "line": 89,
+      "text": "Fix this bug",
+      "type": "TODO"
+    },
+    {
+      "context": "# FIXME: Optimize this",
+      "file": "tests/unit/test_collector.py",
+      "line": 91,
+      "text": "Optimize this",
+      "type": "FIXME"
+    },
+    {
+      "context": "# Replace the TODO placeholders with appropriate checks according to your",
+      "file": ".git/hooks/sendemail-validate.sample",
+      "line": 22,
+      "text": "placeholders with appropriate checks according to your",
+      "type": "TODO"
+    },
+    {
+      "context": "# TODO: Replace with appropriate checks (e.g. spell checking).",
+      "file": ".git/hooks/sendemail-validate.sample",
+      "line": 27,
+      "text": "Replace with appropriate checks (e.g. spell checking).",
+      "type": "TODO"
+    },
+    {
+      "context": "# TODO: Replace with appropriate checks for this patch",
+      "file": ".git/hooks/sendemail-validate.sample",
+      "line": 35,
+      "text": "Replace with appropriate checks for this patch",
+      "type": "TODO"
+    },
+    {
+      "context": "# TODO: Replace with appropriate checks for the whole series",
+      "file": ".git/hooks/sendemail-validate.sample",
+      "line": 41,
+      "text": "Replace with appropriate checks for the whole series",
+      "type": "TODO"
+    },
+    {
+      "context": "# TODO scanning",
+      "file": "DiaryMCP-minimal/local/agent/collector.py",
+      "line": 274,
+      "text": "scanning",
+      "type": "TODO"
+    },
+    {
+      "context": "- Captura automaticamente TODO o contexto das suas sess\u00f5es: commits, arquivos modificados, TODOs, decis\u00f5es t\u00e9cnicas, processos rodando",
+      "file": "docs/_obsoleto/TDLR.md",
+      "line": 5,
+      "text": "o contexto das suas sess\u00f5es: commits, arquivos modificados, TODOs, decis\u00f5es t\u00e9cnicas, processos rodando",
+      "type": "TODO"
+    },
+    {
+      "context": "# TODO: Implementar agrupamento por similaridade sem\u00e2ntica",
+      "file": "docs/_obsoleto/v2.md",
+      "line": 745,
+      "text": "Implementar agrupamento por similaridade sem\u00e2ntica",
+      "type": "TODO"
+    },
+    {
+      "context": "# TODO: Implementar com sentence-transformers",
+      "file": "docs/_obsoleto/v2.md",
+      "line": 774,
+      "text": "Implementar com sentence-transformers",
+      "type": "TODO"
+    }
+  ]
+}

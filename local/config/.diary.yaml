@@ -22,6 +22,12 @@ auto_capture:
     post_merge: true      # Capture after merges
     post_checkout: true   # Capture when switching branches
 
+  # Auto-update test cache (optional)
+  auto_test_cache: true   # Run tests after commit and cache results
+                          # Runs in background, 60s timeout
+                          # Supports: pytest, npm test, go test
+                          # Set to false to disable if tests are too slow
+
   # Daemon file watcher (optional)
   daemon:
     min_interval_seconds: 300   # Minimum time between captures (5 min)

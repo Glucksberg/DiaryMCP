@@ -1,0 +1,46 @@
+#!/bin/bash
+# DiaryMCP - Auto-sync cloud analysis após N commits
+# Instalado opcionalmente por local/install.sh
+
+DIARY_DIR=".diary"
+SYNC_COUNTER_FILE="$DIARY_DIR/cache/sync_counter.txt"
+SYNC_THRESHOLD=10  # Sincroniza a cada 10 commits
+
+# Ler configuração
+AUTO_SYNC_ENABLED=$(python3 -c "
+import yaml
+try:
+    with open('$DIARY_DIR/config/manifest.yaml', 'r') as f:
+        config = yaml.safe_load(f)
+    enabled = config.get('search', {}).get('auto_sync_cloud', False)
+    print('true' if enabled else 'false')
+except:
+    print('false')
+" 2>/dev/null)
+
+if [ "$AUTO_SYNC_ENABLED" != "true" ]; then
+    exit 0
+fi
+
+# Incrementar contador
+mkdir -p "$(dirname "$SYNC_COUNTER_FILE")"
+CURRENT_COUNT=$(cat "$SYNC_COUNTER_FILE" 2>/dev/null || echo "0")
+NEW_COUNT=$((CURRENT_COUNT + 1))
+echo "$NEW_COUNT" > "$SYNC_COUNTER_FILE"
+
+# Verificar se atingiu threshold
+if [ $NEW_COUNT -ge $SYNC_THRESHOLD ]; then
+    echo "📊 DiaryMCP: $NEW_COUNT commits desde última sync, sincronizando..."
+
+    # Resetar contador
+    echo "0" > "$SYNC_COUNTER_FILE"
+
+    # Sincronizar em background
+    {
+        sleep 10  # Aguarda 10s (análises podem estar processando)
+        "$DIARY_DIR/../local/scripts/sync-cloud-analysis.sh" >> "$DIARY_DIR/logs/sync.log" 2>&1
+        echo "[$(date -Iseconds)] Auto-sync completed after $NEW_COUNT commits" >> "$DIARY_DIR/logs/sync.log"
+    } &
+fi
+
+exit 0

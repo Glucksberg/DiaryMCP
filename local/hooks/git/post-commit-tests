@@ -1,0 +1,119 @@
+#!/bin/bash
+# DiaryMCP - Auto-update test cache após commit (background)
+# Instalado opcionalmente por local/install.sh
+
+# Verificar se auto-test está habilitado
+AUTO_TEST_ENABLED=$(python3 -c "
+import yaml
+try:
+    with open('.diary/config/manifest.yaml', 'r') as f:
+        config = yaml.safe_load(f)
+    enabled = config.get('auto_capture', {}).get('auto_test_cache', False)
+    print('true' if enabled else 'false')
+except:
+    print('false')  # Default: disabled
+" 2>/dev/null)
+
+if [ "$AUTO_TEST_ENABLED" != "true" ]; then
+    exit 0
+fi
+
+# Rodar em background para não bloquear
+{
+    CACHE_FILE=".diary/cache/last_test_results.json"
+    LOG_FILE=".diary/logs/test-cache.log"
+
+    echo "[$(date -Iseconds)] Updating test cache..." >> "$LOG_FILE"
+
+    # Detectar framework de testes
+    FRAMEWORK=""
+
+    if [ -f "pytest.ini" ] || [ -f "pyproject.toml" ] || grep -q "pytest" requirements.txt 2>/dev/null; then
+        FRAMEWORK="pytest"
+    elif [ -f "package.json" ] && grep -q "jest\|mocha\|vitest" package.json; then
+        FRAMEWORK="npm"
+    elif [ -f "go.mod" ]; then
+        FRAMEWORK="go"
+    fi
+
+    if [ -z "$FRAMEWORK" ]; then
+        echo "[$(date -Iseconds)] No test framework detected, skipping" >> "$LOG_FILE"
+        exit 0
+    fi
+
+    # Rodar testes conforme framework
+    case $FRAMEWORK in
+        pytest)
+            # Timeout de 60s para não travar
+            timeout 60 pytest --tb=no -q > /tmp/pytest_output.txt 2>&1
+            STATUS=$?
+
+            if [ $STATUS -eq 0 ] || [ $STATUS -eq 1 ]; then
+                LAST_LINE=$(tail -1 /tmp/pytest_output.txt)
+                PASSED=$(echo "$LAST_LINE" | grep -oP '\d+(?= passed)' || echo "0")
+                FAILED=$(echo "$LAST_LINE" | grep -oP '\d+(?= failed)' || echo "0")
+                SKIPPED=$(echo "$LAST_LINE" | grep -oP '\d+(?= skipped)' || echo "0")
+
+                # Pegar cobertura se disponível (não bloqueia se falhar)
+                COVERAGE=$(timeout 10 pytest --cov --cov-report=term 2>/dev/null | grep "TOTAL" | awk '{print $NF}' | tr -d '%' || echo "null")
+
+                cat > "$CACHE_FILE" << EOF
+{
+  "framework": "pytest",
+  "passed": $PASSED,
+  "failed": $FAILED,
+  "skipped": $SKIPPED,
+  "coverage": $COVERAGE,
+  "timestamp": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "last_commit": "$(git log -1 --pretty=%h)"
+}
+EOF
+                echo "[$(date -Iseconds)] pytest: $PASSED passed, $FAILED failed" >> "$LOG_FILE"
+            else
+                echo "[$(date -Iseconds)] pytest timeout or error" >> "$LOG_FILE"
+            fi
+            ;;
+
+        npm)
+            # npm test geralmente já tem timeout configurado
+            npm test -- --passWithNoTests > /tmp/npm_test_output.txt 2>&1 &
+            NPM_PID=$!
+
+            # Aguarda até 60s
+            timeout 60 tail --pid=$NPM_PID -f /dev/null 2>/dev/null
+
+            # Parse básico (varia por framework)
+            if grep -q "Tests.*passed" /tmp/npm_test_output.txt; then
+                cat > "$CACHE_FILE" << EOF
+{
+  "framework": "npm",
+  "status": "passed",
+  "timestamp": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "last_commit": "$(git log -1 --pretty=%h)"
+}
+EOF
+                echo "[$(date -Iseconds)] npm test passed" >> "$LOG_FILE"
+            fi
+            ;;
+
+        go)
+            timeout 60 go test ./... -short > /tmp/go_test_output.txt 2>&1
+            if [ $? -eq 0 ]; then
+                cat > "$CACHE_FILE" << EOF
+{
+  "framework": "go",
+  "status": "passed",
+  "timestamp": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "last_commit": "$(git log -1 --pretty=%h)"
+}
+EOF
+                echo "[$(date -Iseconds)] go test passed" >> "$LOG_FILE"
+            fi
+            ;;
+    esac
+
+    echo "[$(date -Iseconds)] Test cache update complete" >> "$LOG_FILE"
+
+} &  # Background - não bloqueia!
+
+exit 0
