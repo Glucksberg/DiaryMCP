@@ -28,8 +28,10 @@ class BaseAgent(ABC):
         self.use_llm = use_llm and has_api_key
 
         if self.use_llm:
-            self.llm_client = llm_client or LLMClient(LLMConfig(model="gpt-3.5-turbo", temperature=0.7))
-            logger.info("Agent %s initialized with LLM support", self.name)
+            # Use model from env or default to gpt-5-mini
+            model = os.environ.get("OPENAI_MODEL", "gpt-5-mini")
+            self.llm_client = llm_client or LLMClient(LLMConfig(model=model, temperature=0.7))
+            logger.info("Agent %s initialized with LLM support (model=%s)", self.name, model)
         else:
             self.llm_client = None
             if use_llm:

@@ -134,6 +134,9 @@ class LLMClient:
             if not self.client:
                 raise ValueError("LLM client not initialized. Check API key configuration.")
 
+            # Check if using GPT-5 models (different parameters)
+            is_gpt5 = "gpt-5" in self.config.model.lower()
+
             # Build request parameters
             params = {
                 "model": self.config.model,
@@ -141,16 +144,23 @@ class LLMClient:
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_message},
                 ],
-                "temperature": temperature,
-                "max_tokens": max_tokens,
             }
 
-            # Add GPT-5 specific parameters if using GPT-5 models
-            if "gpt-5" in self.config.model.lower():
+            # GPT-5 models use different parameters
+            if is_gpt5:
+                # GPT-5 uses max_completion_tokens instead of max_tokens
+                params["max_completion_tokens"] = max_tokens
+                # GPT-5 only accepts temperature=1
+                params["temperature"] = 1
+                # Add GPT-5 specific parameters
                 if hasattr(self.config, 'verbosity') and self.config.verbosity:
                     params["verbosity"] = self.config.verbosity
                 if hasattr(self.config, 'reasoning_level') and self.config.reasoning_level:
                     params["reasoning_level"] = self.config.reasoning_level
+            else:
+                # Standard OpenAI parameters
+                params["temperature"] = temperature
+                params["max_tokens"] = max_tokens
 
             response = self.client.chat.completions.create(**params)
 
