@@ -95,10 +95,68 @@ class BaseAgent(ABC):
     def _prepare_context_for_llm(self, context: Dict[str, Any]) -> Dict[str, Any]:
         """Prepare context for LLM (can be overridden by subclasses).
 
-        Default implementation sends full context but can be customized
-        to send only relevant parts for each agent.
+        Default implementation truncates large content to fit token limits.
+        Subclasses can override to customize what parts are sent.
         """
-        return context
+        # Token limit safety: ~4 chars per token, target ~100k tokens max
+        MAX_CONTEXT_CHARS = 400_000
+
+        import json
+        context_str = json.dumps(context, ensure_ascii=False)
+
+        if len(context_str) <= MAX_CONTEXT_CHARS:
+            return context
+
+        logger.warning(
+            "Agent %s: Context too large (%d chars), truncating to %d",
+            self.name, len(context_str), MAX_CONTEXT_CHARS
+        )
+
+        # Create truncated context with essential fields
+        truncated = {}
+
+        # Always include metadata
+        if "metadata" in context:
+            truncated["metadata"] = context["metadata"]
+
+        # Include git info (usually small)
+        if "git" in context:
+            truncated["git"] = context["git"]
+
+        # Truncate diff if present (usually the largest field)
+        if "diff" in context:
+            diff = context["diff"]
+            if isinstance(diff, str) and len(diff) > 50_000:
+                truncated["diff"] = diff[:50_000] + "\n\n... [TRUNCATED - diff too large] ..."
+            else:
+                truncated["diff"] = diff
+
+        # Truncate conversation/messages
+        if "conversation" in context:
+            conv = context["conversation"]
+            if isinstance(conv, str) and len(conv) > 100_000:
+                truncated["conversation"] = conv[:100_000] + "\n\n... [TRUNCATED] ..."
+            elif isinstance(conv, list):
+                # Keep last N messages if too many
+                truncated["conversation"] = conv[-50:] if len(conv) > 50 else conv
+            else:
+                truncated["conversation"] = conv
+
+        # Include summary if available
+        if "summary" in context:
+            truncated["summary"] = context["summary"]
+
+        # Include files list (truncated)
+        if "files" in context:
+            files = context["files"]
+            if isinstance(files, list) and len(files) > 100:
+                truncated["files"] = files[:100]
+                truncated["files_truncated"] = True
+                truncated["total_files"] = len(files)
+            else:
+                truncated["files"] = files
+
+        return truncated
 
     def _calculate_llm_confidence(self, response: Dict[str, Any]) -> float:
         """Calculate confidence from LLM response.
