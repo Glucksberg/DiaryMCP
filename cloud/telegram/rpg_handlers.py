@@ -276,6 +276,28 @@ class RPGOrchestratorClient:
         self.save_player_data(user_id, data)
         return {"xp_gained": amount, "total_xp": data["xp"], "level": new_level, "level_up": level_up}
 
+    def record_daily_action(self, user_id: int, action: str) -> None:
+        """Registrar acao diaria para tracking de quests."""
+        data = self.get_player_data(user_id)
+        today = datetime.now().strftime("%Y-%m-%d")
+
+        if "daily_actions" not in data:
+            data["daily_actions"] = {}
+
+        if today not in data["daily_actions"]:
+            data["daily_actions"][today] = []
+
+        if action not in data["daily_actions"][today]:
+            data["daily_actions"][today].append(action)
+
+        # Limpar dias antigos (manter apenas ultimos 7 dias)
+        cutoff = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
+        data["daily_actions"] = {
+            k: v for k, v in data["daily_actions"].items() if k >= cutoff
+        }
+
+        self.save_player_data(user_id, data)
+
     def record_mood(self, user_id: int, mood: str, energy: int = 5, note: str = "") -> dict:
         """Registrar humor do jogador."""
         data = self.get_player_data(user_id)
@@ -357,40 +379,23 @@ class RPGHandlers:
  Nivel: {player['level']} | XP: {player['xp']}/{player['level']*100}
 {'='*40}
 
- **COMANDOS DISPONIVEIS**
+ **COMANDOS**
 
- /quest - Ver missoes ativas
- /capture - Capturar sessao agora
+ /capture - Capturar sessao
  /agents - Consultar os 4 Agentes
+ /ask <pergunta> - Perguntar aos Agentes
  /search <texto> - Busca Semantica
- /journal - Diario pessoal
- /stats - Suas estatisticas
- /achievements - Conquistas
- /timeline - Timeline de hoje
- /oracle - Pedir insight ao Oraculo
+ /journal - Registrar no diario
+ /quest - Missoes ativas
+ /stats - Estatisticas
+ /oracle - Insight do Oraculo
 
 {'='*40}
  "O codigo revela quem voce e"
 {'='*40}
 """
 
-        keyboard = [
-            [
-                InlineKeyboardButton(" Capturar", callback_data="capture"),
-                InlineKeyboardButton(" Agentes", callback_data="agents"),
-            ],
-            [
-                InlineKeyboardButton(" Buscar", callback_data="search"),
-                InlineKeyboardButton(" Diario", callback_data="journal"),
-            ],
-            [
-                InlineKeyboardButton(" Stats", callback_data="stats"),
-                InlineKeyboardButton(" Conquistas", callback_data="achievements"),
-            ],
-        ]
-        reply_markup = InlineKeyboardMarkup(keyboard)
-
-        await update.message.reply_text(message, reply_markup=reply_markup, parse_mode="Markdown")
+        await update.message.reply_text(message, parse_mode="Markdown")
 
     # -----------------------------------------------------------------------
     # MISSOES / QUESTS
@@ -404,41 +409,51 @@ class RPGHandlers:
         # Gerar missoes dinamicas
         quests = self._generate_quests(player)
 
-        message = """
+        # Contar completas
+        completed_count = sum(1 for q in quests if q["completed"])
+        total_count = len(quests)
+
+        message = f"""
 {'='*40}
-     MISSOES ATIVAS
+     MISSOES DO DIA ({completed_count}/{total_count})
 {'='*40}
 
 """
-        for i, quest in enumerate(quests, 1):
-            status = "" if quest["completed"] else ""
-            message += f"{status} **{quest['name']}**\n"
-            message += f"   {quest['description']}\n"
-            message += f"    Recompensa: {quest['xp']} XP\n\n"
+        for quest in quests:
+            if quest["completed"]:
+                message += f"✅ ~~{quest['name']}~~ ✓\n"
+                message += f"   +{quest['xp']} XP ganhos!\n\n"
+            else:
+                message += f"⬜ **{quest['name']}**\n"
+                message += f"   {quest['description']}\n"
+                message += f"   🎁 Recompensa: {quest['xp']} XP\n\n"
 
-        message += """
+        message += f"""
 {'='*40}
- Complete missoes para ganhar XP e
- desbloquear conquistas!
+ Complete missoes para ganhar XP!
 {'='*40}
 """
         await update.message.reply_text(message, parse_mode="Markdown")
 
     def _generate_quests(self, player: dict) -> List[dict]:
         """Gerar missoes baseadas no estado do jogador."""
+        today = datetime.now().strftime("%Y-%m-%d")
+        today_actions = player.get("daily_actions", {}).get(today, [])
+
         quests = []
 
-        # Quest: Primeiro commit do dia
+        # Quest: Primeiro commit/capture do dia
+        has_capture = "capture" in today_actions
         quests.append({
             "name": "Primeiro Passo",
-            "description": "Faca seu primeiro commit de hoje",
+            "description": "Capture uma sessao hoje (/capture)",
             "xp": 25,
-            "completed": False
+            "completed": has_capture
         })
 
         # Quest: Registrar humor
         today_moods = [m for m in player.get("mood_history", [])
-                       if m["timestamp"].startswith(datetime.now().strftime("%Y-%m-%d"))]
+                       if m.get("timestamp", "").startswith(today)]
         quests.append({
             "name": "Auto-Conhecimento",
             "description": "Registre seu humor hoje (/mood)",
@@ -447,19 +462,21 @@ class RPGHandlers:
         })
 
         # Quest: Consultar agentes
+        has_agents = "agents" in today_actions
         quests.append({
             "name": "Conselho dos Sabios",
             "description": "Consulte os 4 Agentes (/agents)",
             "xp": 20,
-            "completed": False
+            "completed": has_agents
         })
 
         # Quest: Fazer busca semantica
+        has_search = "search" in today_actions
         quests.append({
             "name": "Arqueologia Digital",
             "description": "Faca uma busca semantica (/search)",
             "xp": 30,
-            "completed": False
+            "completed": has_search
         })
 
         return quests
@@ -487,8 +504,9 @@ class RPGHandlers:
             if result.returncode == 0:
                 response = random.choice(CAPTURE_MESSAGES)
 
-                # Award XP
+                # Award XP e registrar acao
                 xp_result = self.client.add_xp(user.id, 10, "manual_capture")
+                self.client.record_daily_action(user.id, "capture")
 
                 message = f"""
 {response}
@@ -526,21 +544,443 @@ class RPGHandlers:
                 await update.message.reply_text(" Nenhuma sessao encontrada. Use /capture primeiro!")
                 return
 
-            # Award XP for consulting
+            # Award XP e registrar acao
             self.client.add_xp(user.id, 5, "consult_agents")
+            self.client.record_daily_action(user.id, "agents")
 
             message = self._format_agents_response(session)
+
+            # Botão para baixar análise completa
+            session_hash = session.get("session", {}).get("metadata", {}).get("session_hash", "latest")
+            keyboard = [[
+                InlineKeyboardButton(" Baixar Análise Completa", callback_data=f"download_agents:{session_hash}")
+            ]]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+
+            await update.message.reply_text(message, parse_mode="Markdown", reply_markup=reply_markup)
+            return
 
         except requests.RequestException as e:
             message = f" O oraculo esta indisponivel: {str(e)[:100]}"
 
         await update.message.reply_text(message, parse_mode="Markdown")
 
+    async def download_agents_callback(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Callback para baixar análise completa dos agentes em Markdown."""
+        query = update.callback_query
+        await query.answer()
+
+        try:
+            # Buscar sessão
+            session = self.client.latest_session()
+
+            if not session:
+                await query.message.reply_text(" Nenhuma sessao encontrada.")
+                return
+
+            # Gerar Markdown
+            md_content = self._generate_analysis_markdown(session)
+
+            # Criar arquivo MD
+            import tempfile
+            import os
+
+            filename = f"diarymcp_analysis_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
+
+            with tempfile.NamedTemporaryFile(mode='w', suffix='.md', delete=False, encoding='utf-8') as f:
+                f.write(md_content)
+                temp_path = f.name
+
+            # Enviar arquivo
+            with open(temp_path, 'rb') as f:
+                await query.message.reply_document(
+                    document=f,
+                    filename=filename,
+                    caption=" **Análise Completa do Conselho dos 4 Agentes**"
+                )
+
+            # Limpar arquivo temporário
+            os.unlink(temp_path)
+
+            # Award XP for downloading
+            self.client.add_xp(query.from_user.id, 3, "download_analysis")
+
+        except Exception as e:
+            await query.message.reply_text(f" Erro ao gerar arquivo: {str(e)[:100]}")
+
+    async def download_search_callback(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Callback para baixar resultados da busca em Markdown."""
+        query = update.callback_query
+        await query.answer()
+
+        try:
+            # Recuperar resultados do contexto
+            search_query = context.user_data.get('last_search_query', 'busca')
+            results = context.user_data.get('last_search_results', [])
+
+            if not results:
+                await query.message.reply_text(" Nenhum resultado disponível. Faça uma nova busca.")
+                return
+
+            # Gerar Markdown
+            md_content = self._generate_search_markdown(search_query, results)
+
+            # Criar arquivo MD
+            import tempfile
+            import os
+
+            filename = f"diarymcp_search_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
+
+            with tempfile.NamedTemporaryFile(mode='w', suffix='.md', delete=False, encoding='utf-8') as f:
+                f.write(md_content)
+                temp_path = f.name
+
+            # Enviar arquivo
+            with open(temp_path, 'rb') as f:
+                await query.message.reply_document(
+                    document=f,
+                    filename=filename,
+                    caption=f" **Resultados: {search_query}** ({len(results)} encontrados)"
+                )
+
+            # Limpar arquivo temporário
+            os.unlink(temp_path)
+
+            # Award XP for downloading
+            self.client.add_xp(query.from_user.id, 3, "download_search")
+
+        except Exception as e:
+            await query.message.reply_text(f" Erro ao gerar arquivo: {str(e)[:100]}")
+
+    def _generate_search_markdown(self, query: str, results: list) -> str:
+        """Gerar documento Markdown com resultados da busca."""
+        timestamp = datetime.now().strftime("%d/%m/%Y às %H:%M")
+
+        md = f"""#  Busca Semântica - DiaryMCP
+
+**Data:** {timestamp}
+**Query:** `{query}`
+**Resultados:** {len(results)} encontrados
+
+---
+
+## Resumo Rápido
+
+| # | Data | Branch | Mensagem | Similaridade |
+|---|------|--------|----------|--------------|
+"""
+        # Tabela resumida
+        for i, entry in enumerate(results, 1):
+            date = entry.get('timestamp', '')[:10]
+            branch = entry.get('branch', 'N/A')[:15]
+            msg = entry.get('message', 'N/A')[:50].replace('|', '/')
+            score = f"{entry['similarity_score'] * 100:.1f}%"
+            md += f"| {i} | {date} | {branch} | {msg} | {score} |\n"
+
+        md += "\n---\n\n## Detalhes Completos\n\n"
+
+        # Detalhes de cada resultado
+        for i, entry in enumerate(results, 1):
+            score = entry['similarity_score'] * 100
+            timestamp_entry = entry.get('timestamp', 'N/A')
+            message = entry.get('message', 'N/A')
+            branch = entry.get('branch', 'N/A')
+            commit_hash = entry.get('commit_hash', 'N/A')[:8] if entry.get('commit_hash') else 'N/A'
+            files_changed = entry.get('files_changed', 0)
+            file_path = entry.get('file_path', 'N/A')
+            preview = entry.get('preview', '')
+
+            md += f"""### {i}. {message[:60]}{'...' if len(message) > 60 else ''}
+
+- **Similaridade:** {score:.1f}%
+- **Data/Hora:** {timestamp_entry}
+- **Branch:** `{branch}`
+- **Commit:** `{commit_hash}`
+- **Arquivos alterados:** {files_changed}
+- **Arquivo:** `{file_path}`
+
+"""
+            if preview:
+                preview_clean = preview[:500].replace('`', "'")
+                md += f"""**Nota/Contexto:**
+> {preview_clean}{'...' if len(preview) > 500 else ''}
+
+"""
+            md += "---\n\n"
+
+        md += f"""
+## Dicas de Busca
+
+- Use termos específicos para resultados mais precisos
+- Experimente buscar por tipos de commit: "fix", "feat", "refactor"
+- Busque por nomes de arquivos ou módulos
+- Combine termos: "auth bug fix"
+
+---
+
+*Gerado por DiaryMCP - A Jornada do Desenvolvedor Consciente*
+"""
+        return md
+
+    def _generate_analysis_markdown(self, session: dict) -> str:
+        """Gerar documento Markdown com análise completa."""
+        agents = session.get("agents", {})
+        consensus = session.get("consensus", {})
+        metadata = session.get("session", {}).get("metadata", {})
+
+        timestamp = datetime.now().strftime("%d/%m/%Y às %H:%M")
+        session_hash = metadata.get("session_hash", "N/A")[:8]
+
+        md = f"""# 📜 Análise do Conselho dos 4 Agentes
+
+**Data:** {timestamp}
+**Sessão:** `{session_hash}`
+
+---
+
+## 🏛️ O Conselho se Reuniu
+
+Quatro agentes de IA analisaram sua última sessão de desenvolvimento.
+Cada um traz uma perspectiva única sobre seu trabalho.
+
+---
+
+## 🏗️ Arquiteto (Estrutura & Decisões)
+
+{self._format_agent_markdown(agents.get("architect", {}), "architect")}
+
+---
+
+## 🔍 Code Reviewer (Qualidade & Boas Práticas)
+
+{self._format_agent_markdown(agents.get("code_reviewer", {}), "code_reviewer")}
+
+---
+
+## 📖 Storyteller (Narrativa & Contexto)
+
+{self._format_agent_markdown(agents.get("storyteller", {}), "storyteller")}
+
+---
+
+## 🔗 Connector (Padrões & Conexões)
+
+{self._format_agent_markdown(agents.get("connector", {}), "connector")}
+
+---
+
+## ⚖️ Consenso Bizantino
+
+{self._format_consensus_markdown(consensus)}
+
+---
+
+*Gerado por DiaryMCP - A Jornada do Desenvolvedor Consciente*
+"""
+        return md
+
+    def _format_agent_markdown(self, agent_data: dict, agent_type: str) -> str:
+        """Formatar dados de um agente em Markdown."""
+        if not agent_data:
+            return "*Aguardando análise...*"
+
+        analysis = agent_data.get("analysis", {})
+        confidence = agent_data.get("confidence", 0)
+
+        md = f"**Confiança:** {confidence:.0%}\n\n"
+
+        if agent_type == "storyteller":
+            narrative = analysis.get("narrative", {})
+            if isinstance(narrative, dict):
+                if narrative.get("technical"):
+                    md += f"### Resumo Técnico\n\n{narrative['technical']}\n\n"
+                if narrative.get("personal"):
+                    md += f"### Reflexão Pessoal\n\n{narrative['personal']}\n\n"
+            elif narrative:
+                md += f"{narrative}\n\n"
+
+        elif agent_type == "architect":
+            decisions = analysis.get("decisions", [])
+            if decisions:
+                md += "### Decisões Arquiteturais\n\n"
+                for d in decisions[:5]:
+                    if isinstance(d, dict):
+                        md += f"- **{d.get('decision', d.get('title', 'Decisão'))}**\n"
+                        if d.get('rationale'):
+                            md += f"  - Motivo: {d['rationale']}\n"
+                    else:
+                        md += f"- {d}\n"
+                md += "\n"
+
+            tradeoffs = analysis.get("tradeoffs", [])
+            if tradeoffs:
+                md += "### Trade-offs Identificados\n\n"
+                for t in tradeoffs[:5]:
+                    if isinstance(t, dict):
+                        md += f"- {t.get('tradeoff', t.get('description', str(t)))}\n"
+                    else:
+                        md += f"- {t}\n"
+                md += "\n"
+
+            risks = analysis.get("risks", [])
+            if risks:
+                md += "### ⚠️ Riscos\n\n"
+                for r in risks[:5]:
+                    if isinstance(r, dict):
+                        md += f"- {r.get('risk', r.get('description', str(r)))}\n"
+                    else:
+                        md += f"- {r}\n"
+                md += "\n"
+
+        elif agent_type == "code_reviewer":
+            facts = analysis.get("facts", [])
+            if facts:
+                md += "### Fatos Observados\n\n"
+                for f in facts[:5]:
+                    if isinstance(f, dict):
+                        md += f"- {f.get('fact', f.get('description', str(f)))}\n"
+                    else:
+                        md += f"- {f}\n"
+                md += "\n"
+
+            insights = analysis.get("insights", [])
+            if insights:
+                md += "### Insights\n\n"
+                for i in insights[:5]:
+                    if isinstance(i, dict):
+                        md += f"- {i.get('insight', i.get('description', str(i)))}\n"
+                    else:
+                        md += f"- {i}\n"
+                md += "\n"
+
+            findings = analysis.get("findings", [])
+            if findings:
+                md += "### Descobertas\n\n"
+                for f in findings[:5]:
+                    if isinstance(f, dict):
+                        severity = f.get('severity', '')
+                        icon = "🔴" if severity == "high" else "🟡" if severity == "medium" else "🟢"
+                        md += f"- {icon} {f.get('finding', f.get('description', str(f)))}\n"
+                    else:
+                        md += f"- {f}\n"
+                md += "\n"
+
+        elif agent_type == "connector":
+            patterns = analysis.get("patterns", [])
+            if patterns:
+                md += "### Padrões Identificados\n\n"
+                for p in patterns[:5]:
+                    if isinstance(p, dict):
+                        md += f"- **{p.get('pattern', p.get('name', 'Padrão'))}**\n"
+                        if p.get('description'):
+                            md += f"  - {p['description']}\n"
+                    else:
+                        md += f"- {p}\n"
+                md += "\n"
+
+            insights = analysis.get("insights", [])
+            if insights:
+                md += "### Conexões Descobertas\n\n"
+                for i in insights[:5]:
+                    if isinstance(i, dict):
+                        md += f"- {i.get('insight', i.get('description', str(i)))}\n"
+                    else:
+                        md += f"- {i}\n"
+                md += "\n"
+
+        # Recomendações (comum a todos)
+        recommendations = analysis.get("recommendations", [])
+        if recommendations:
+            md += "### 💡 Recomendações\n\n"
+            for r in recommendations[:5]:
+                if isinstance(r, dict):
+                    md += f"- {r.get('action', r.get('recommendation', r.get('description', str(r))))}\n"
+                else:
+                    md += f"- {r}\n"
+            md += "\n"
+
+        return md if md.strip() != f"**Confiança:** {confidence:.0%}" else "*Análise concluída sem detalhes adicionais.*"
+
+    def _format_consensus_markdown(self, consensus: dict) -> str:
+        """Formatar consenso em Markdown."""
+        if not consensus:
+            return "*Consenso ainda não alcançado.*"
+
+        metadata = consensus.get("metadata", {})
+        score = metadata.get("average_confidence", 0)
+        total_agents = metadata.get("total_agents", 4)
+
+        # Status baseado no score
+        if score >= 0.9:
+            status = "🏆 CONSENSO UNÂNIME"
+        elif score >= 0.75:
+            status = "✅ Forte Acordo"
+        elif score >= 0.66:
+            status = "🤝 Acordo Alcançado"
+        else:
+            status = "⚠️ Divergências Detectadas"
+
+        md = f"**{status}** — Score: {score:.0%} ({total_agents} agentes)\n\n"
+
+        # Narrativa
+        narrative = consensus.get("narrative", {})
+        if isinstance(narrative, dict):
+            if narrative.get("technical"):
+                md += f"### Resumo Técnico\n\n{narrative['technical']}\n\n"
+            if narrative.get("personal"):
+                md += f"### Reflexão\n\n{narrative['personal']}\n\n"
+
+        # Fatos consolidados
+        facts = consensus.get("facts", [])
+        if facts:
+            md += "### Fatos Consolidados\n\n"
+            for f in facts[:10]:
+                if isinstance(f, dict):
+                    md += f"- {f.get('fact', f.get('description', str(f)))}\n"
+                else:
+                    md += f"- {f}\n"
+            md += "\n"
+
+        # Insights
+        insights = consensus.get("insights", [])
+        if insights:
+            md += "### Insights do Conselho\n\n"
+            for i in insights[:10]:
+                if isinstance(i, dict):
+                    md += f"- {i.get('insight', i.get('description', str(i)))}\n"
+                else:
+                    md += f"- {i}\n"
+            md += "\n"
+
+        # Riscos
+        risks = consensus.get("risks", [])
+        if risks:
+            md += "### ⚠️ Riscos Identificados\n\n"
+            for r in risks[:10]:
+                if isinstance(r, dict):
+                    md += f"- {r.get('risk', r.get('description', str(r)))}\n"
+                else:
+                    md += f"- {r}\n"
+            md += "\n"
+
+        # Recomendações
+        recommendations = consensus.get("recommendations", [])
+        if recommendations:
+            md += "### 💡 Recomendações Finais\n\n"
+            for r in recommendations[:10]:
+                if isinstance(r, dict):
+                    md += f"- {r.get('action', r.get('recommendation', str(r)))}\n"
+                else:
+                    md += f"- {r}\n"
+            md += "\n"
+
+        return md
+
     def _format_agents_response(self, session: dict) -> str:
         """Formatar resposta dos agentes de forma epica."""
 
-        consensus = session.get("consensus_result", {})
-        agent_results = session.get("agent_results", {})
+        consensus = session.get("consensus", {})
+        agent_results = session.get("agents", {})
 
         message = f"""
 {'='*40}
@@ -577,8 +1017,37 @@ class RPGHandlers:
         if isinstance(analysis, str):
             return f"   {analysis[:150]}..."
         elif isinstance(analysis, dict):
-            summary = analysis.get("summary", analysis.get("narrative", ""))
-            if summary:
+            # Tentar diferentes campos dependendo do agente
+            summary = None
+
+            # Storyteller tem narrative.technical
+            narrative = analysis.get("narrative", {})
+            if isinstance(narrative, dict):
+                summary = narrative.get("technical", narrative.get("personal", ""))
+            elif isinstance(narrative, str):
+                summary = narrative
+
+            # Outros agentes podem ter insights ou recommendations
+            if not summary:
+                insights = analysis.get("insights", [])
+                if insights and isinstance(insights, list) and len(insights) > 0:
+                    first_insight = insights[0]
+                    if isinstance(first_insight, dict):
+                        summary = first_insight.get("description", first_insight.get("insight", ""))
+                    else:
+                        summary = str(first_insight)
+
+            # Fallback para recommendations
+            if not summary:
+                recs = analysis.get("recommendations", [])
+                if recs and isinstance(recs, list) and len(recs) > 0:
+                    first_rec = recs[0]
+                    if isinstance(first_rec, dict):
+                        summary = first_rec.get("action", first_rec.get("recommendation", ""))
+                    else:
+                        summary = str(first_rec)
+
+            if summary and isinstance(summary, str):
                 return f"   {summary[:150]}..."
 
         return "   Analise concluida."
@@ -588,7 +1057,8 @@ class RPGHandlers:
         if not consensus:
             return " Consenso ainda nao alcancado."
 
-        score = consensus.get("confidence_score", consensus.get("agreement_score", 0))
+        metadata = consensus.get("metadata", {})
+        score = metadata.get("average_confidence", 0)
 
         # Emojis baseados no score
         if score >= 0.9:
@@ -648,40 +1118,71 @@ semanticamente relacionados!
         await update.message.reply_text(f" Buscando: _{query}_...", parse_mode="Markdown")
 
         try:
-            # Tentar busca local
-            import subprocess
-            search_script = self.client.diary_path.parent / "local" / "scripts" / "search.sh"
+            # Usar API Python diretamente (sem script bash para evitar códigos ANSI)
+            import sys
+            sys.path.insert(0, str(self.client.diary_path.parent))
 
-            if search_script.exists():
-                result = subprocess.run(
-                    [str(search_script), query],
-                    capture_output=True,
-                    text=True,
-                    timeout=30
-                )
+            from local.search.searcher import EntrySearcher
 
-                if result.returncode == 0 and result.stdout.strip():
-                    # Award XP
-                    self.client.add_xp(user.id, 5, "semantic_search")
+            searcher = EntrySearcher(self.client.diary_path)
+            results = searcher.search(query, top_k=10)
 
-                    message = f"""
- **RESULTADOS DA BUSCA**
+            if not results:
+                await update.message.reply_text(f" Nenhum resultado para: _{query}_", parse_mode="Markdown")
+                return
+
+            # Award XP e registrar acao
+            self.client.add_xp(user.id, 5, "semantic_search")
+            self.client.record_daily_action(user.id, "search")
+
+            # Resumo compacto para mensagem (1 linha por commit)
+            summary_lines = []
+            for i, entry in enumerate(results[:10], 1):
+                score = entry['similarity_score'] * 100
+                msg = entry.get('message', '')[:40] or 'N/A'
+                date = entry['timestamp'][:10] if entry.get('timestamp') else '?'
+                branch = entry.get('branch', '?')[:10]
+                summary_lines.append(f"`{i}.` {date} | {msg}...")
+
+            summary = "\n".join(summary_lines)
+
+            # Info extra
+            total_found = len(results)
+
+            message = f"""
+ **BUSCA: {total_found} resultados**
 
 Query: _{query}_
 
-```
-{result.stdout[:1500]}
-```
+{summary}
+
+ Clique abaixo para ver detalhes completos
 """
-                else:
-                    message = f" Nenhum resultado para: {query}"
-            else:
-                message = " Script de busca nao encontrado. Execute a instalacao completa."
 
+            # Guardar resultados no contexto para o callback
+            if not hasattr(context, 'user_data'):
+                context.user_data = {}
+            context.user_data['last_search_query'] = query
+            context.user_data['last_search_results'] = results
+
+            # Botão para baixar MD com detalhes
+            keyboard = [[
+                InlineKeyboardButton(" Ver Detalhes (MD)", callback_data=f"download_search:{user.id}")
+            ]]
+            reply_markup = InlineKeyboardMarkup(keyboard)
+
+            await update.message.reply_text(message, parse_mode="Markdown", reply_markup=reply_markup)
+
+        except FileNotFoundError:
+            await update.message.reply_text(
+                " Índice de busca não encontrado.\n"
+                "Execute: `/search --index` primeiro.",
+                parse_mode="Markdown"
+            )
+        except ImportError as e:
+            await update.message.reply_text(f" Módulo de busca não disponível: {str(e)[:100]}")
         except Exception as e:
-            message = f" Erro na busca: {str(e)[:100]}"
-
-        await update.message.reply_text(message, parse_mode="Markdown")
+            await update.message.reply_text(f" Erro na busca: {str(e)[:100]}")
 
     # -----------------------------------------------------------------------
     # DIARIO PESSOAL
@@ -689,22 +1190,7 @@ Query: _{query}_
 
     async def journal(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Menu do diario pessoal."""
-        keyboard = [
-            [
-                InlineKeyboardButton(" Humor", callback_data="mood"),
-                InlineKeyboardButton(" Energia", callback_data="energy"),
-            ],
-            [
-                InlineKeyboardButton(" Desafio", callback_data="challenge"),
-                InlineKeyboardButton(" Vitoria", callback_data="win"),
-            ],
-            [
-                InlineKeyboardButton(" Historico", callback_data="mood_history"),
-            ],
-        ]
-        reply_markup = InlineKeyboardMarkup(keyboard)
-
-        message = """
+        message = f"""
 {'='*40}
    DIARIO PESSOAL
 {'='*40}
@@ -712,21 +1198,23 @@ Query: _{query}_
 Registre seu estado para correlacionar
 com sua produtividade de codigo!
 
- `/mood <estado>` - Registrar humor
+ /mood <estado> - Registrar humor
    Estados: happy, focused, tired,
    anxious, excited, stressed, neutral
 
- `/energy <1-10>` - Nivel de energia
+ /energy <1-10> - Nivel de energia
 
- `/challenge <texto>` - Desafio do momento
+ /challenge <texto> - Desafio do momento
 
- `/win <texto>` - Vitoria do dia!
+ /win <texto> - Vitoria do dia!
+
+ /timeline - Ver registros de hoje
 
 {'='*40}
  "Conhece-te a ti mesmo" - Oraculo
 {'='*40}
 """
-        await update.message.reply_text(message, reply_markup=reply_markup, parse_mode="Markdown")
+        await update.message.reply_text(message, parse_mode="Markdown")
 
     async def mood(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Registrar humor."""
@@ -1230,3 +1718,136 @@ Use /agents para ver analises completas!
 {'='*40}
 """
         await update.message.reply_text(message, parse_mode="Markdown")
+
+    # -----------------------------------------------------------------------
+    # PERGUNTAS AOS AGENTES COM MEMORIA
+    # -----------------------------------------------------------------------
+
+    async def ask(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Perguntar aos agentes com contexto historico (RAG)."""
+        user = update.effective_user
+        query = " ".join(context.args) if context.args else ""
+
+        if not query:
+            await update.message.reply_text("""
+**CONSULTE OS SABIOS**
+
+Uso: `/ask <sua pergunta>`
+
+Exemplos:
+`/ask quando foi a ultima vez que trabalhei no auth?`
+`/ask qual foi meu maior desafio essa semana?`
+`/ask resuma meu progresso no projeto`
+`/ask que bugs apareceram recentemente?`
+
+Os agentes vao buscar no historico do seu
+projeto para dar respostas personalizadas!
+""", parse_mode="Markdown")
+            return
+
+        await update.message.reply_text(" Consultando memorias do projeto...", parse_mode="Markdown")
+
+        try:
+            # Import memory components
+            import sys
+            sys.path.insert(0, str(self.client.diary_path.parent))
+
+            from cloud.memory.retriever import MemoryRetriever
+            from cloud.memory.context_builder import ContextBuilder
+            from cloud.memory.router import AgentRouter
+
+            # 1. Buscar contexto relevante
+            retriever = MemoryRetriever(self.client.diary_path)
+            memory = retriever.search(query, user_id=user.id, limit=5)
+
+            # 2. Selecionar agente mais adequado
+            router = AgentRouter()
+            agent_type = router.select_agent(query)
+            agent_info = ContextBuilder().get_agent_info(agent_type)
+
+            # 3. Montar prompt com contexto
+            builder = ContextBuilder()
+            enriched_prompt = builder.build_prompt(query, memory, agent_type)
+
+            # 4. Chamar LLM
+            response_text = await self._call_llm_with_context(enriched_prompt)
+
+            # 5. Award XP e registrar
+            self.client.add_xp(user.id, 10, "ask_agent")
+            self.client.record_daily_action(user.id, "ask")
+
+            # 6. Formatar resposta
+            emoji = agent_info.get("emoji", "")
+            name = agent_info.get("name", agent_type.title())
+
+            # Info sobre contexto usado
+            context_info = ""
+            if memory.sessions:
+                context_info = f"\n_Baseado em {len(memory.sessions)} sessoes relevantes_"
+
+            message = f"""
+{emoji} **{name}** responde:
+
+{response_text}
+{context_info}
+
+Use /ask para mais perguntas!
+"""
+            await update.message.reply_text(message, parse_mode="Markdown")
+
+        except ImportError as e:
+            await update.message.reply_text(
+                f" Modulo de memoria nao disponivel: {str(e)[:100]}\n"
+                "Verifique se os arquivos em cloud/memory/ existem."
+            )
+        except Exception as e:
+            await update.message.reply_text(f" Erro ao consultar agente: {str(e)[:150]}")
+
+    async def _call_llm_with_context(self, prompt: str) -> str:
+        """Chamar LLM com o prompt enriquecido."""
+        try:
+            import sys
+            import yaml
+            import os
+            sys.path.insert(0, str(self.client.diary_path.parent))
+
+            from cloud.llm.client import LLMClient, LLMConfig
+
+            # Carregar config do credentials.yaml
+            api_key = None
+            model = "gpt-4o-mini"
+
+            creds_path = self.client.diary_path / "config" / "credentials.yaml"
+            if creds_path.exists():
+                with open(creds_path) as f:
+                    creds = yaml.safe_load(f)
+                    llm_config = creds.get("llm", {})
+                    api_key = llm_config.get("openai_api_key")
+                    if llm_config.get("model"):
+                        model = llm_config.get("model")
+
+            # Fallback para variável de ambiente
+            if not api_key:
+                api_key = os.environ.get("OPENAI_API_KEY")
+
+            # Criar cliente LLM
+            config = LLMConfig(
+                model=model,
+                max_tokens=1000,
+                temperature=0.7,
+                api_key=api_key
+            )
+            client = LLMClient(config)
+
+            # System prompt para resposta conversacional
+            system_prompt = """Voce e um agente de IA que ajuda desenvolvedores a entender seu historico de projeto.
+Voce tem acesso ao contexto historico fornecido e deve dar respostas uteis e personalizadas.
+Responda de forma concisa mas completa, em portugues.
+Use Markdown para formatacao quando apropriado."""
+
+            response = client.call(system_prompt, prompt)
+            return response.content
+
+        except Exception as e:
+            # Fallback: resposta baseada apenas no contexto local
+            return f"Desculpe, nao consegui processar sua pergunta no momento. Erro: {str(e)[:100]}"

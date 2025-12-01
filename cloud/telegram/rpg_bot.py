@@ -125,8 +125,9 @@ def create_bot(config: dict) -> Application:
         ("last", handlers.last),
         ("status", handlers.status),
 
-        # Busca
+        # Busca e conversa com agentes
         ("search", handlers.search),
+        ("ask", handlers.ask),
 
         # Diario pessoal
         ("journal", handlers.journal),
@@ -147,8 +148,18 @@ def create_bot(config: dict) -> Application:
         app.add_handler(CommandHandler(command, handler))
         logger.info(f"Comando registrado: /{command}")
 
-    # TODO: Adicionar CallbackQueryHandler para botoes inline
-    # app.add_handler(CallbackQueryHandler(handlers.button_callback))
+    # CallbackQueryHandler para botoes inline
+    app.add_handler(CallbackQueryHandler(
+        handlers.download_agents_callback,
+        pattern="^download_agents:"
+    ))
+    logger.info("Callback registrado: download_agents")
+
+    app.add_handler(CallbackQueryHandler(
+        handlers.download_search_callback,
+        pattern="^download_search:"
+    ))
+    logger.info("Callback registrado: download_search")
 
     return app
 
@@ -175,6 +186,7 @@ def print_banner():
     /capture      - Capturar sessao
     /agents       - Consultar os 4 Agentes
     /search       - Busca semantica
+    /ask          - Perguntar aos agentes (RAG)
     /journal      - Diario pessoal
     /mood         - Registrar humor
     /energy       - Registrar energia

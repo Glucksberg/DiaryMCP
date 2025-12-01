@@ -169,25 +169,78 @@ class EntryIndexer:
             # Build searchable text
             text_parts = []
 
+            # Try both old format and new v2 format
+
+            # Message / Note
             if entry.get("message"):
                 text_parts.append(f"Message: {entry['message']}")
+            if entry.get("metadata", {}).get("note"):
+                text_parts.append(f"Note: {entry['metadata']['note']}")
 
-            if entry.get("context", {}).get("git_info", {}).get("branch"):
-                text_parts.append(f"Branch: {entry['context']['git_info']['branch']}")
+            # Branch (old and new format)
+            branch = (entry.get("context", {}).get("git_info", {}).get("branch") or
+                     entry.get("git", {}).get("branch") or
+                     entry.get("metadata", {}).get("branch"))
+            if branch:
+                text_parts.append(f"Branch: {branch}")
 
-            # Add file changes
+            # Recent commits (v2 format)
+            git = entry.get("git", {})
+            recent_commits = git.get("recent_commits", [])
+            if recent_commits:
+                commit_msgs = []
+                for c in recent_commits[:5]:
+                    if isinstance(c, dict):
+                        msg = c.get("message", "")
+                    else:
+                        msg = str(c)
+                    if msg:
+                        commit_msgs.append(msg[:100])
+                if commit_msgs:
+                    text_parts.append(f"Commits: {' | '.join(commit_msgs)}")
+
+            # File changes (old format)
             changes = entry.get("data", {}).get("file_changes", [])
             if changes:
                 changed_files = ", ".join([c.get("path", "") for c in changes[:10]])
                 text_parts.append(f"Files: {changed_files}")
 
-            # Add todos
-            todos = entry.get("data", {}).get("todos", [])
-            if todos:
-                todo_text = " | ".join([t.get("text", "")[:50] for t in todos[:5]])
-                text_parts.append(f"TODOs: {todo_text}")
+            # Files (v2 format) - can be dict with hotspots or list
+            files = entry.get("files", {})
+            if isinstance(files, dict):
+                hotspots = files.get("hotspots", [])
+                if hotspots:
+                    # Hotspots are dicts with 'path' key
+                    file_list = ", ".join([h.get("path", "") for h in hotspots[:10] if isinstance(h, dict)])
+                    if file_list:
+                        text_parts.append(f"Files: {file_list}")
+            elif isinstance(files, list):
+                file_list = ", ".join([f.get("path", f.get("name", "")) for f in files[:10] if isinstance(f, dict)])
+                if file_list:
+                    text_parts.append(f"Files: {file_list}")
 
-            # Add cloud analysis if available (from enriched entries)
+            # Current changes (v2 format) - can be dict or list
+            current_changes = git.get("current_changes", {})
+            if current_changes and isinstance(current_changes, dict):
+                staged = current_changes.get("staged", [])
+                unstaged = current_changes.get("unstaged", [])
+                all_changed = staged + unstaged
+                if all_changed:
+                    text_parts.append(f"Changed: {', '.join(all_changed[:10])}")
+
+            # Todos (both formats)
+            todos = entry.get("data", {}).get("todos", []) or entry.get("todos", [])
+            if todos:
+                todo_texts = []
+                for t in todos[:5]:
+                    if isinstance(t, dict):
+                        todo_texts.append(t.get("text", t.get("content", ""))[:50])
+                    else:
+                        todo_texts.append(str(t)[:50])
+                if todo_texts:
+                    text_parts.append(f"TODOs: {' | '.join(todo_texts)}")
+
+            # Cloud analysis if available (from enriched entries)
             if "cloud_analysis" in entry:
                 cloud = entry["cloud_analysis"]
 
@@ -224,13 +277,24 @@ class EntryIndexer:
 
             self.index.add(np.array([embedding], dtype=np.float32))
 
-            # Add metadata
+            # Add metadata - support both old and v2 format
+            entry_timestamp = (entry.get("timestamp") or
+                              entry.get("metadata", {}).get("timestamp") or
+                              entry_id)  # Use entry_id as fallback
+            entry_message = (entry.get("message") or
+                            entry.get("metadata", {}).get("note"))
+            entry_branch = (entry.get("context", {}).get("git_info", {}).get("branch") or
+                           entry.get("git", {}).get("branch") or
+                           entry.get("metadata", {}).get("branch"))
+            entry_commit = (entry.get("context", {}).get("git_info", {}).get("commit_hash") or
+                           entry.get("session_hash"))
+
             metadata = {
                 "entry_id": entry_id,
-                "timestamp": entry.get("timestamp"),
-                "message": entry.get("message"),
-                "branch": entry.get("context", {}).get("git_info", {}).get("branch"),
-                "commit_hash": entry.get("context", {}).get("git_info", {}).get("commit_hash"),
+                "timestamp": entry_timestamp,
+                "message": entry_message,
+                "branch": entry_branch,
+                "commit_hash": entry_commit,
                 "files_changed": len(changes),
                 "file_path": str(entry_file),
                 "searchable_text": searchable_text[:500],  # Store preview
