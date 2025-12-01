@@ -62,3 +62,8 @@ credentials.yaml
 
 # Logs do daemon
 .diary/logs/
+
+# Database files (active, shouldn't be tracked)
+data/*.sqlite
+*.sqlite
+*.db
