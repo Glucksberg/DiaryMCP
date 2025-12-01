@@ -1720,17 +1720,17 @@ Use /agents para ver analises completas!
         await update.message.reply_text(message, parse_mode="Markdown")
 
     # -----------------------------------------------------------------------
-    # PERGUNTAS AOS AGENTES COM MEMORIA
+    # PERGUNTAS AOS AGENTES COM MEMORIA (AGENTIC RAG)
     # -----------------------------------------------------------------------
 
     async def ask(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Perguntar aos agentes com contexto historico (RAG)."""
+        """Perguntar aos agentes com raciocínio iterativo (Agentic RAG)."""
         user = update.effective_user
         query = " ".join(context.args) if context.args else ""
 
         if not query:
             await update.message.reply_text("""
-**CONSULTE OS SABIOS**
+**CONSULTE O AGENTE INTELIGENTE**
 
 Uso: `/ask <sua pergunta>`
 
@@ -1740,15 +1740,80 @@ Exemplos:
 `/ask resuma meu progresso no projeto`
 `/ask que bugs apareceram recentemente?`
 
-Os agentes vao buscar no historico do seu
-projeto para dar respostas personalizadas!
+O agente navega seu historico para dar
+respostas precisas e contextualizadas!
+
+_Agora com memoria de conversa - suas perguntas
+anteriores sao lembradas na mesma sessao!_
 """, parse_mode="Markdown")
             return
 
-        await update.message.reply_text(" Consultando memorias do projeto...", parse_mode="Markdown")
+        await update.message.reply_text(" Processando sua pergunta...", parse_mode="Markdown")
 
         try:
-            # Import memory components
+            import sys
+            sys.path.insert(0, str(self.client.diary_path.parent))
+
+            from cloud.agentic.controller import AgenticController
+            from cloud.agentic.session import SessionManager
+            from cloud.agentic.budget import AgentBudget
+
+            # Inicializar session manager (para memória de conversa)
+            session_mgr = SessionManager(self.client.diary_path)
+
+            # Obter histórico de conversa
+            conversation_history = session_mgr.get_conversation_history(user.id, limit=5)
+
+            # Criar controller agentic
+            controller = AgenticController(
+                diary_path=self.client.diary_path,
+                user_id=user.id,
+                budget=AgentBudget(max_steps=5, max_time_seconds=25)
+            )
+
+            # Processar com loop agentic
+            result = await controller.process(query, conversation_history)
+
+            # Salvar na memória de conversa
+            session_mgr.add_message(user.id, "user", query)
+            session_mgr.add_message(user.id, "assistant", result.message, metadata={
+                "confidence": result.confidence,
+                "steps": result.steps_taken,
+                "tools": result.tools_used
+            })
+
+            # Award XP e registrar
+            self.client.add_xp(user.id, 10, "ask_agent")
+            self.client.record_daily_action(user.id, "ask")
+
+            # Formatar resposta
+            confidence_emoji = "" if result.confidence >= 0.8 else "" if result.confidence >= 0.5 else ""
+
+            # Info sobre o processamento
+            steps_info = ""
+            if result.steps_taken > 1:
+                tools_str = ", ".join(result.tools_used) if result.tools_used else "busca inicial"
+                steps_info = f"\n_{result.steps_taken} passos | {tools_str}_"
+
+            message = f"""
+{confidence_emoji} **Agente responde:**
+
+{result.message}
+{steps_info}
+
+_Sessao ativa - suas perguntas anteriores sao lembradas!_
+"""
+            await update.message.reply_text(message, parse_mode="Markdown")
+
+        except ImportError as e:
+            # Fallback para RAG simples se agentic não disponível
+            await self._ask_fallback(update, context, query)
+        except Exception as e:
+            await update.message.reply_text(f" Erro ao consultar agente: {str(e)[:150]}")
+
+    async def _ask_fallback(self, update: Update, context: ContextTypes.DEFAULT_TYPE, query: str):
+        """Fallback para RAG simples se agentic falhar."""
+        try:
             import sys
             sys.path.insert(0, str(self.client.diary_path.parent))
 
@@ -1756,31 +1821,26 @@ projeto para dar respostas personalizadas!
             from cloud.memory.context_builder import ContextBuilder
             from cloud.memory.router import AgentRouter
 
-            # 1. Buscar contexto relevante
+            user = update.effective_user
+
             retriever = MemoryRetriever(self.client.diary_path)
             memory = retriever.search(query, user_id=user.id, limit=5)
 
-            # 2. Selecionar agente mais adequado
             router = AgentRouter()
             agent_type = router.select_agent(query)
             agent_info = ContextBuilder().get_agent_info(agent_type)
 
-            # 3. Montar prompt com contexto
             builder = ContextBuilder()
             enriched_prompt = builder.build_prompt(query, memory, agent_type)
 
-            # 4. Chamar LLM
             response_text = await self._call_llm_with_context(enriched_prompt)
 
-            # 5. Award XP e registrar
             self.client.add_xp(user.id, 10, "ask_agent")
             self.client.record_daily_action(user.id, "ask")
 
-            # 6. Formatar resposta
             emoji = agent_info.get("emoji", "")
             name = agent_info.get("name", agent_type.title())
 
-            # Info sobre contexto usado
             context_info = ""
             if memory.sessions:
                 context_info = f"\n_Baseado em {len(memory.sessions)} sessoes relevantes_"
@@ -1791,17 +1851,12 @@ projeto para dar respostas personalizadas!
 {response_text}
 {context_info}
 
-Use /ask para mais perguntas!
+_(modo simples)_
 """
             await update.message.reply_text(message, parse_mode="Markdown")
 
-        except ImportError as e:
-            await update.message.reply_text(
-                f" Modulo de memoria nao disponivel: {str(e)[:100]}\n"
-                "Verifique se os arquivos em cloud/memory/ existem."
-            )
         except Exception as e:
-            await update.message.reply_text(f" Erro ao consultar agente: {str(e)[:150]}")
+            await update.message.reply_text(f" Erro no fallback: {str(e)[:100]}")
 
     async def _call_llm_with_context(self, prompt: str) -> str:
         """Chamar LLM com o prompt enriquecido."""
