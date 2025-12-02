@@ -48,6 +48,7 @@ class LLMResponse:
     model: str
     tokens_used: int
     finish_reason: str
+    tool_calls: Optional[List[Dict[str, Any]]] = None  # For function calling
 
 
 class LLMClient:
@@ -170,6 +171,92 @@ class LLMClient:
 
         except Exception as exc:
             logger.error("LLM call failed: %s", exc, exc_info=True)
+            raise
+
+    @retry(
+        stop=stop_after_attempt(3),
+        wait=wait_exponential(multiplier=1, min=2, max=10),
+        reraise=True,
+    )
+    def call_with_tools(
+        self,
+        system_prompt: str,
+        user_message: str,
+        tools: List[Dict[str, Any]],
+        temperature: Optional[float] = None,
+        max_tokens: Optional[int] = None,
+    ) -> LLMResponse:
+        """Call LLM with OpenAI Function Calling (tools).
+
+        Args:
+            system_prompt: System instructions
+            user_message: User message
+            tools: List of tool definitions in OpenAI format
+            temperature: Override default temperature
+            max_tokens: Override default max tokens
+
+        Returns:
+            LLMResponse with tool_calls if the model wants to use a tool
+        """
+        if not self.client:
+            raise ValueError("LLM client not initialized. Check API key configuration.")
+
+        temp = temperature if temperature is not None else self.config.temperature
+        max_tok = max_tokens if max_tokens is not None else self.config.max_tokens
+
+        logger.debug("Calling LLM with tools: model=%s, tools=%d", self.config.model, len(tools))
+
+        try:
+            # Build request with tools
+            params = {
+                "model": self.config.model,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_message},
+                ],
+                "tools": tools,
+                "tool_choice": "auto",  # Let model decide
+            }
+
+            # Handle GPT-5 vs standard models
+            is_gpt5 = "gpt-5" in self.config.model.lower()
+            if is_gpt5:
+                params["max_completion_tokens"] = max_tok
+                params["temperature"] = 1
+            else:
+                params["temperature"] = temp
+                params["max_tokens"] = max_tok
+
+            response = self.client.chat.completions.create(**params)
+
+            message = response.choices[0].message
+            tokens = response.usage.total_tokens if response.usage else 0
+            finish_reason = response.choices[0].finish_reason
+
+            # Extract tool calls if present
+            tool_calls = None
+            if message.tool_calls:
+                tool_calls = []
+                for tc in message.tool_calls:
+                    tool_calls.append({
+                        "id": tc.id,
+                        "name": tc.function.name,
+                        "arguments": json.loads(tc.function.arguments)
+                    })
+                logger.info("LLM requested tool calls: %s", [t["name"] for t in tool_calls])
+
+            logger.info("LLM call with tools: tokens=%d, finish_reason=%s", tokens, finish_reason)
+
+            return LLMResponse(
+                content=message.content or "",
+                model=response.model,
+                tokens_used=tokens,
+                finish_reason=finish_reason,
+                tool_calls=tool_calls
+            )
+
+        except Exception as exc:
+            logger.error("LLM call with tools failed: %s", exc, exc_info=True)
             raise
 
     def call_with_json_response(

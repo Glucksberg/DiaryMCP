@@ -53,84 +53,187 @@ class DevClass(Enum):
 # ===========================================================================
 
 ACHIEVEMENTS = {
+    # -------------------------------------------------------------------------
+    # CONQUISTAS ORIGINAIS
+    # -------------------------------------------------------------------------
     "first_blood": {
         "name": "First Blood",
-        "emoji": "",
+        "emoji": "🩸",
         "desc": "Primeiro commit capturado",
         "xp": 50
     },
     "serial_committer": {
         "name": "Serial Committer",
-        "emoji": "",
+        "emoji": "⚡",
         "desc": "10 commits em um dia",
         "xp": 100
     },
     "bug_slayer": {
         "name": "Bug Slayer",
-        "emoji": "",
+        "emoji": "🐛",
         "desc": "5 commits de fix seguidos",
         "xp": 150
     },
     "night_owl": {
         "name": "Night Owl",
-        "emoji": "",
+        "emoji": "🦉",
         "desc": "Commit apos meia-noite",
         "xp": 75
     },
     "early_bird": {
         "name": "Early Bird",
-        "emoji": "",
+        "emoji": "🐦",
         "desc": "Commit antes das 7am",
         "xp": 75
     },
     "test_champion": {
         "name": "Test Champion",
-        "emoji": "",
+        "emoji": "🏆",
         "desc": "100% de testes passando",
         "xp": 200
     },
     "doc_hero": {
         "name": "Documentation Hero",
-        "emoji": "",
+        "emoji": "📚",
         "desc": "Commit com docs detalhadas",
         "xp": 100
     },
     "refactor_master": {
         "name": "Refactor Master",
-        "emoji": "",
+        "emoji": "🔧",
         "desc": "Refactor sem quebrar testes",
         "xp": 250
     },
     "streak_warrior": {
         "name": "Streak Warrior",
-        "emoji": "",
+        "emoji": "🔥",
         "desc": "7 dias consecutivos de commits",
         "xp": 300
     },
-    "mood_tracker": {
-        "name": "Mood Tracker",
-        "emoji": "",
+    "mood_consistency": {
+        "name": "Mood Consistency",
+        "emoji": "🎭",
         "desc": "Registrou humor por 7 dias",
         "xp": 150
     },
     "self_aware": {
         "name": "Self Aware",
-        "emoji": "",
+        "emoji": "🧠",
         "desc": "Correlacionou mood com produtividade",
         "xp": 200
     },
     "consensus_reached": {
         "name": "Consensus Reached",
-        "emoji": "",
+        "emoji": "🤝",
         "desc": "Todos os 4 agentes concordaram",
         "xp": 100
     },
     "legendary_commit": {
         "name": "Legendary Commit",
-        "emoji": "",
+        "emoji": "⭐",
         "desc": "Score 9.5+ dos agentes",
         "xp": 500
-    }
+    },
+
+    # -------------------------------------------------------------------------
+    # QUEST BADGES - Com imagens especiais
+    # -------------------------------------------------------------------------
+    "explorer": {
+        "name": "Explorer",
+        "emoji": "🗺️",
+        "desc": "Usou 5+ comandos diferentes do bot",
+        "xp": 100,
+        "badge": "Explorer RPG Badge Design.png",
+        "criteria": {"commands_used": 5}
+    },
+    "git_wizard": {
+        "name": "Git Wizard",
+        "emoji": "🧙",
+        "desc": "30 ações Git ou atividade em 10 dias",
+        "xp": 200,
+        "badge": "GIT WIZARD Emblem.png",
+        "criteria": {"git_actions": 30, "git_days": 10}
+    },
+    "commit_master": {
+        "name": "Commit Master",
+        "emoji": "👑",
+        "desc": "100+ commits registrados",
+        "xp": 300,
+        "badge": "Master of Commits Emblem.png",
+        "criteria": {"total_commits": 100}
+    },
+    "stash_swift": {
+        "name": "Stash Swift",
+        "emoji": "📦",
+        "desc": "Usou git stash 5 vezes",
+        "xp": 150,
+        "badge": "Stash Swift Emblem.png",
+        "criteria": {"stash_count": 5}
+    },
+    "branch_summoner": {
+        "name": "Branch Summoner",
+        "emoji": "🌿",
+        "desc": "Criou 5+ branches novas",
+        "xp": 150,
+        "badge": "Branch Summoner Emblem.png",
+        "criteria": {"branches_created": 5}
+    },
+    "branch_shifter": {
+        "name": "Branch Shifter",
+        "emoji": "🔀",
+        "desc": "Trocou de branch 10+ vezes",
+        "xp": 150,
+        "badge": "Branch Shifter Emblem.png",
+        "criteria": {"branch_switches": 10}
+    },
+    "timeline_chronicler": {
+        "name": "Timeline Chronicler",
+        "emoji": "📜",
+        "desc": "/timeline em 5 dias + 2 vitórias",
+        "xp": 200,
+        "badge": "Timeline Chronicler Crest.png",
+        "criteria": {"timeline_days": 5, "wins": 2}
+    },
+    "energy_gauger": {
+        "name": "Energy Gauger",
+        "emoji": "⚡",
+        "desc": "/energy 10x em 3+ dias diferentes",
+        "xp": 150,
+        "badge": "Magical Energy Gauge Emblem.png",
+        "criteria": {"energy_count": 10, "energy_days": 3}
+    },
+    "victory_tally": {
+        "name": "Victory Tally",
+        "emoji": "🏅",
+        "desc": "10+ vitórias únicas com /win",
+        "xp": 250,
+        "badge": "Victory Tally Badge Emblem.png",
+        "criteria": {"unique_wins": 10}
+    },
+    "mood_tracker": {
+        "name": "Mood Tracker",
+        "emoji": "🎨",
+        "desc": "/mood 15x com 4+ humores diferentes",
+        "xp": 200,
+        "badge": "Mood Tracker Emblem.png",
+        "criteria": {"mood_count": 15, "mood_variety": 4}
+    },
+    "energy_scribe": {
+        "name": "Energy Scribe",
+        "emoji": "📊",
+        "desc": "/energy em 7 dias diferentes",
+        "xp": 200,
+        "badge": "Energy Scribe Shield of Wisdom.png",
+        "criteria": {"energy_days": 7}
+    },
+    "mood_keeper": {
+        "name": "Mood Keeper",
+        "emoji": "💫",
+        "desc": "/mood em 5 dias diferentes",
+        "xp": 150,
+        "badge": "Mood Keeper Emblem.png",
+        "criteria": {"mood_days": 5}
+    },
 }
 
 
@@ -341,6 +444,223 @@ class RPGOrchestratorClient:
         self.save_player_data(user_id, data)
         return achievement
 
+    def track_command(self, user_id: int, command: str) -> None:
+        """Registra uso de um comando para tracking de Explorer badge."""
+        data = self.get_player_data(user_id)
+
+        if "commands_used" not in data:
+            data["commands_used"] = []
+
+        if command not in data["commands_used"]:
+            data["commands_used"].append(command)
+            self.save_player_data(user_id, data)
+
+    def record_win(self, user_id: int, description: str) -> dict:
+        """Registra uma vitória."""
+        data = self.get_player_data(user_id)
+
+        win_entry = {
+            "timestamp": datetime.now().isoformat(),
+            "description": description
+        }
+
+        if "wins" not in data:
+            data["wins"] = []
+        data["wins"].append(win_entry)
+
+        self.save_player_data(user_id, data)
+        return win_entry
+
+    def record_energy(self, user_id: int, level: int, note: str = "") -> dict:
+        """Registra nível de energia."""
+        data = self.get_player_data(user_id)
+
+        energy_entry = {
+            "timestamp": datetime.now().isoformat(),
+            "level": level,
+            "note": note
+        }
+
+        if "energy_history" not in data:
+            data["energy_history"] = []
+        data["energy_history"].append(energy_entry)
+
+        # Keep last 100 entries
+        data["energy_history"] = data["energy_history"][-100:]
+
+        self.save_player_data(user_id, data)
+        return energy_entry
+
+    def track_timeline_use(self, user_id: int) -> None:
+        """Registra uso do /timeline."""
+        data = self.get_player_data(user_id)
+        today = datetime.now().strftime("%Y-%m-%d")
+
+        if "timeline_days" not in data:
+            data["timeline_days"] = []
+
+        if today not in data["timeline_days"]:
+            data["timeline_days"].append(today)
+            # Keep last 30 days
+            data["timeline_days"] = data["timeline_days"][-30:]
+            self.save_player_data(user_id, data)
+
+    def track_git_action(self, user_id: int, action_type: str) -> None:
+        """Registra ação Git (commit, branch, stash, etc)."""
+        data = self.get_player_data(user_id)
+        today = datetime.now().strftime("%Y-%m-%d")
+
+        if "git_stats" not in data:
+            data["git_stats"] = {
+                "total_commits": 0,
+                "stash_count": 0,
+                "branches_created": 0,
+                "branch_switches": 0,
+                "git_days": [],
+                "total_actions": 0
+            }
+
+        stats = data["git_stats"]
+
+        if action_type == "commit":
+            stats["total_commits"] += 1
+        elif action_type == "stash":
+            stats["stash_count"] += 1
+        elif action_type == "branch_create":
+            stats["branches_created"] += 1
+        elif action_type == "branch_switch":
+            stats["branch_switches"] += 1
+
+        stats["total_actions"] += 1
+
+        if today not in stats["git_days"]:
+            stats["git_days"].append(today)
+            stats["git_days"] = stats["git_days"][-30:]  # Keep 30 days
+
+        self.save_player_data(user_id, data)
+
+    def check_quest_badges(self, user_id: int) -> List[dict]:
+        """
+        Verifica e desbloqueia quest badges baseado nos critérios.
+        Retorna lista de badges recém-desbloqueados.
+        """
+        data = self.get_player_data(user_id)
+        unlocked = data.get("achievements", [])
+        newly_unlocked = []
+
+        # Helper para contar dias únicos em uma lista de timestamps
+        def count_unique_days(entries: List[dict], key: str = "timestamp") -> int:
+            days = set()
+            for entry in entries:
+                ts = entry.get(key, "")
+                if ts:
+                    days.add(ts[:10])  # YYYY-MM-DD
+            return len(days)
+
+        # Explorer: 5+ comandos diferentes
+        if "explorer" not in unlocked:
+            commands = data.get("commands_used", [])
+            if len(commands) >= 5:
+                ach = self.unlock_achievement(user_id, "explorer")
+                if ach:
+                    newly_unlocked.append(ach)
+
+        # Git Wizard: 30 ações Git OU 10 dias de atividade
+        if "git_wizard" not in unlocked:
+            git_stats = data.get("git_stats", {})
+            if git_stats.get("total_actions", 0) >= 30 or len(git_stats.get("git_days", [])) >= 10:
+                ach = self.unlock_achievement(user_id, "git_wizard")
+                if ach:
+                    newly_unlocked.append(ach)
+
+        # Commit Master: 100+ commits
+        if "commit_master" not in unlocked:
+            git_stats = data.get("git_stats", {})
+            if git_stats.get("total_commits", 0) >= 100:
+                ach = self.unlock_achievement(user_id, "commit_master")
+                if ach:
+                    newly_unlocked.append(ach)
+
+        # Stash Swift: 5 stashes
+        if "stash_swift" not in unlocked:
+            git_stats = data.get("git_stats", {})
+            if git_stats.get("stash_count", 0) >= 5:
+                ach = self.unlock_achievement(user_id, "stash_swift")
+                if ach:
+                    newly_unlocked.append(ach)
+
+        # Branch Summoner: 5+ branches criadas
+        if "branch_summoner" not in unlocked:
+            git_stats = data.get("git_stats", {})
+            if git_stats.get("branches_created", 0) >= 5:
+                ach = self.unlock_achievement(user_id, "branch_summoner")
+                if ach:
+                    newly_unlocked.append(ach)
+
+        # Branch Shifter: 10+ trocas de branch
+        if "branch_shifter" not in unlocked:
+            git_stats = data.get("git_stats", {})
+            if git_stats.get("branch_switches", 0) >= 10:
+                ach = self.unlock_achievement(user_id, "branch_shifter")
+                if ach:
+                    newly_unlocked.append(ach)
+
+        # Timeline Chronicler: /timeline 5 dias + 2 wins
+        if "timeline_chronicler" not in unlocked:
+            timeline_days = len(data.get("timeline_days", []))
+            wins_count = len(data.get("wins", []))
+            if timeline_days >= 5 and wins_count >= 2:
+                ach = self.unlock_achievement(user_id, "timeline_chronicler")
+                if ach:
+                    newly_unlocked.append(ach)
+
+        # Energy Gauger: /energy 10x em 3+ dias
+        if "energy_gauger" not in unlocked:
+            energy_history = data.get("energy_history", [])
+            energy_days = count_unique_days(energy_history)
+            if len(energy_history) >= 10 and energy_days >= 3:
+                ach = self.unlock_achievement(user_id, "energy_gauger")
+                if ach:
+                    newly_unlocked.append(ach)
+
+        # Victory Tally: 10+ vitórias únicas
+        if "victory_tally" not in unlocked:
+            wins = data.get("wins", [])
+            unique_wins = set(w.get("description", "") for w in wins)
+            if len(unique_wins) >= 10:
+                ach = self.unlock_achievement(user_id, "victory_tally")
+                if ach:
+                    newly_unlocked.append(ach)
+
+        # Mood Tracker: /mood 15x com 4+ humores diferentes
+        if "mood_tracker" not in unlocked:
+            mood_history = data.get("mood_history", [])
+            unique_moods = set(m.get("mood", "") for m in mood_history)
+            if len(mood_history) >= 15 and len(unique_moods) >= 4:
+                ach = self.unlock_achievement(user_id, "mood_tracker")
+                if ach:
+                    newly_unlocked.append(ach)
+
+        # Energy Scribe: /energy em 7 dias diferentes
+        if "energy_scribe" not in unlocked:
+            energy_history = data.get("energy_history", [])
+            energy_days = count_unique_days(energy_history)
+            if energy_days >= 7:
+                ach = self.unlock_achievement(user_id, "energy_scribe")
+                if ach:
+                    newly_unlocked.append(ach)
+
+        # Mood Keeper: /mood em 5 dias diferentes
+        if "mood_keeper" not in unlocked:
+            mood_history = data.get("mood_history", [])
+            mood_days = count_unique_days(mood_history)
+            if mood_days >= 5:
+                ach = self.unlock_achievement(user_id, "mood_keeper")
+                if ach:
+                    newly_unlocked.append(ach)
+
+        return newly_unlocked
+
 
 # ===========================================================================
 # HANDLERS RPG
@@ -351,6 +671,16 @@ class RPGHandlers:
 
     def __init__(self, client: RPGOrchestratorClient):
         self.client = client
+        self._session_manager = None  # Cache do SessionManager para /ask
+
+    def _get_session_manager(self):
+        """Obtém SessionManager com lazy loading."""
+        if self._session_manager is None:
+            import sys
+            sys.path.insert(0, str(self.client.diary_path.parent))
+            from cloud.agentic.session import SessionManager
+            self._session_manager = SessionManager(self.client.diary_path)
+        return self._session_manager
 
     # -----------------------------------------------------------------------
     # MENU PRINCIPAL
@@ -404,6 +734,7 @@ class RPGHandlers:
     async def quest(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Ver missoes ativas baseadas no estado atual."""
         user = update.effective_user
+        self.client.track_command(user.id, "quest")
         player = self.client.get_player_data(user.id)
 
         # Gerar missoes dinamicas
@@ -488,8 +819,9 @@ class RPGHandlers:
     async def capture(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Capturar sessao manualmente."""
         user = update.effective_user
+        self.client.track_command(user.id, "capture")
 
-        await update.message.reply_text(" Iniciando captura...")
+        await update.message.reply_text("📸 Iniciando captura...")
 
         try:
             # Tentar executar captura local
@@ -534,8 +866,9 @@ class RPGHandlers:
     async def agents(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Consultar os 4 agentes sobre a ultima sessao."""
         user = update.effective_user
+        self.client.track_command(user.id, "agents")
 
-        await update.message.reply_text(" Consultando o Conselho dos 4 Agentes...")
+        await update.message.reply_text("🔮 Consultando o Conselho dos 4 Agentes...")
 
         try:
             session = self.client.latest_session()
@@ -1096,6 +1429,7 @@ Cada um traz uma perspectiva única sobre seu trabalho.
     async def search(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Busca semantica no historico."""
         user = update.effective_user
+        self.client.track_command(user.id, "search")
         query = " ".join(context.args) if context.args else None
 
         if not query:
@@ -1190,6 +1524,8 @@ Query: _{query}_
 
     async def journal(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Menu do diario pessoal."""
+        user = update.effective_user
+        self.client.track_command(user.id, "journal")
         message = f"""
 {'='*40}
    DIARIO PESSOAL
@@ -1219,6 +1555,7 @@ com sua produtividade de codigo!
     async def mood(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Registrar humor."""
         user = update.effective_user
+        self.client.track_command(user.id, "mood")
 
         if not context.args:
             await update.message.reply_text("""
@@ -1250,17 +1587,25 @@ Exemplo: `/mood focused`
         self.client.record_mood(user.id, mood)
 
         # Resposta epica
-        response = MOOD_RESPONSES.get(mood, " Humor registrado!")
+        response = MOOD_RESPONSES.get(mood, "🎭 Humor registrado!")
 
         # XP
         xp_result = self.client.add_xp(user.id, 10, "mood_recorded")
 
+        # Check for new badges
+        new_badges = self.client.check_quest_badges(user.id)
+        badge_msg = ""
+        if new_badges:
+            badge_msg = "\n\n🏆 **NOVA CONQUISTA!**\n"
+            for badge in new_badges:
+                badge_msg += f"{badge['emoji']} {badge['name']}: {badge['desc']}\n"
+
         message = f"""
 {response}
 
- Humor registrado: **{mood}**
- +{xp_result['xp_gained']} XP
-
+🎭 Humor registrado: **{mood}**
+✨ +{xp_result['xp_gained']} XP
+{badge_msg}
 Use `/journal` para ver seu historico!
 """
         await update.message.reply_text(message, parse_mode="Markdown")
@@ -1293,28 +1638,36 @@ Exemplo: `/energy 7`
             await update.message.reply_text(" Energia deve ser um numero de 1 a 10!")
             return
 
-        # Registrar
-        player = self.client.get_player_data(user.id)
-        self.client.record_mood(user.id, player.get("last_mood", "neutral"), energy)
+        # Registrar energia separadamente
+        self.client.record_energy(user.id, energy)
+        self.client.track_command(user.id, "energy")
 
         # Mensagem baseada na energia
         if energy >= 9:
-            msg = " ENERGIA MAXIMA! Voce esta imparavel!"
+            msg = "⚡ ENERGIA MAXIMA! Voce esta imparavel!"
         elif energy >= 7:
-            msg = " Boa energia! Otimo momento para coding!"
+            msg = "🔋 Boa energia! Otimo momento para coding!"
         elif energy >= 4:
-            msg = " Energia estavel. Foco no essencial."
+            msg = "🔌 Energia estavel. Foco no essencial."
         else:
-            msg = " Energia baixa. Considere uma pausa."
+            msg = "🪫 Energia baixa. Considere uma pausa."
 
         xp_result = self.client.add_xp(user.id, 5, "energy_recorded")
+
+        # Check for new badges
+        new_badges = self.client.check_quest_badges(user.id)
+        badge_msg = ""
+        if new_badges:
+            badge_msg = "\n\n🏆 **NOVA CONQUISTA!**\n"
+            for badge in new_badges:
+                badge_msg += f"{badge['emoji']} {badge['name']}: {badge['desc']}\n"
 
         message = f"""
 {msg}
 
- Energia registrada: **{energy}/10**
- +{xp_result['xp_gained']} XP
-"""
+⚡ Energia registrada: **{energy}/10**
+✨ +{xp_result['xp_gained']} XP
+{badge_msg}"""
         await update.message.reply_text(message, parse_mode="Markdown")
 
     async def challenge(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -1385,20 +1738,19 @@ Celebre suas conquistas!
 
         win_text = " ".join(context.args)
 
-        # Salvar
-        player = self.client.get_player_data(user.id)
-        if "wins" not in player:
-            player["wins"] = []
-
-        player["wins"].append({
-            "timestamp": datetime.now().isoformat(),
-            "text": win_text
-        })
-        player["wins"] = player["wins"][-50:]
-
-        self.client.save_player_data(user.id, player)
+        # Registrar vitória com novo método
+        self.client.record_win(user.id, win_text)
+        self.client.track_command(user.id, "win")
 
         xp_result = self.client.add_xp(user.id, 25, "win_recorded")
+
+        # Check for new badges
+        new_badges = self.client.check_quest_badges(user.id)
+        badge_msg = ""
+        if new_badges:
+            badge_msg = "\n🏆 **NOVA CONQUISTA!**\n"
+            for badge in new_badges:
+                badge_msg += f"{badge['emoji']} {badge['name']}: {badge['desc']}\n"
 
         # Mensagem epica
         celebrations = [
@@ -1410,16 +1762,16 @@ Celebre suas conquistas!
         ]
 
         message = f"""
+🏆🎉🏆
 
-
- **{random.choice(celebrations)}**
+⚔️ **{random.choice(celebrations)}**
 
 _{win_text}_
 
- Voce e uma maquina de conquistas!
- +{xp_result['xp_gained']} XP
-
-{'*'*30}
+🎯 Voce e uma maquina de conquistas!
+✨ +{xp_result['xp_gained']} XP
+{badge_msg}
+{'⭐'*15}
 """
         await update.message.reply_text(message, parse_mode="Markdown")
 
@@ -1430,6 +1782,7 @@ _{win_text}_
     async def stats(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Ver estatisticas do jogador."""
         user = update.effective_user
+        self.client.track_command(user.id, "stats")
         player = self.client.get_player_data(user.id)
 
         # Calcular estatisticas
@@ -1484,32 +1837,102 @@ Use /achievements para ver detalhes!
     async def achievements(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Ver conquistas."""
         user = update.effective_user
+        self.client.track_command(user.id, "achievements")
         player = self.client.get_player_data(user.id)
 
         unlocked = player.get("achievements", [])
 
+        # Separar conquistas com badges (Quest Badges) das normais
+        quest_badges = []
+        regular_achievements = []
+
+        for ach_id, ach in ACHIEVEMENTS.items():
+            if "badge" in ach:
+                quest_badges.append((ach_id, ach))
+            else:
+                regular_achievements.append((ach_id, ach))
+
         message = f"""
 {'='*40}
-     GALERIA DE CONQUISTAS
+     🏆 GALERIA DE CONQUISTAS
 {'='*40}
 
+**QUEST BADGES** (com imagem especial)
 """
-        for ach_id, ach in ACHIEVEMENTS.items():
+        # Quest badges - mostrar com botões para ver imagem
+        keyboard = []
+        for ach_id, ach in quest_badges:
             if ach_id in unlocked:
-                status = ""
-                message += f"{status} {ach['emoji']} **{ach['name']}**\n"
-                message += f"   _{ach['desc']}_\n"
-                message += f"    +{ach['xp']} XP\n\n"
+                message += f"✅ {ach['emoji']} **{ach['name']}**\n"
+                message += f"   _{ach['desc']}_ (+{ach['xp']} XP)\n"
+                # Adicionar botão para ver badge
+                keyboard.append([InlineKeyboardButton(
+                    f"🖼️ Ver Badge: {ach['name']}",
+                    callback_data=f"badge_{ach_id}"
+                )])
             else:
-                message += f" **???**\n"
-                message += f"   _???_\n\n"
+                message += f"🔒 **{ach['name']}**\n"
+                message += f"   _{ach['desc']}_\n"
+
+        message += f"""
+**CONQUISTAS CLASSICAS**
+"""
+        for ach_id, ach in regular_achievements:
+            if ach_id in unlocked:
+                message += f"✅ {ach['emoji']} **{ach['name']}**\n"
+                message += f"   _{ach['desc']}_ (+{ach['xp']} XP)\n"
+            else:
+                message += f"🔒 **???** - _???_\n"
 
         message += f"""
 {'='*40}
- {len(unlocked)}/{len(ACHIEVEMENTS)} Conquistas
+🏅 {len(unlocked)}/{len(ACHIEVEMENTS)} Conquistas
 {'='*40}
 """
-        await update.message.reply_text(message, parse_mode="Markdown")
+        if keyboard:
+            reply_markup = InlineKeyboardMarkup(keyboard)
+            await update.message.reply_text(message, parse_mode="Markdown", reply_markup=reply_markup)
+        else:
+            await update.message.reply_text(message, parse_mode="Markdown")
+
+    async def badge_callback(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Callback para mostrar imagem do badge."""
+        query = update.callback_query
+        await query.answer()
+
+        # Extrair badge_id do callback_data
+        badge_id = query.data.replace("badge_", "")
+
+        if badge_id not in ACHIEVEMENTS:
+            await query.message.reply_text("❌ Badge não encontrado.")
+            return
+
+        ach = ACHIEVEMENTS[badge_id]
+        badge_file = ach.get("badge")
+
+        if not badge_file:
+            await query.message.reply_text("❌ Este badge não tem imagem.")
+            return
+
+        # Construir caminho do arquivo
+        badge_path = self.client.diary_path.parent / "QuestBadges" / badge_file
+
+        if not badge_path.exists():
+            await query.message.reply_text(f"❌ Arquivo de badge não encontrado: {badge_file}")
+            return
+
+        # Enviar imagem
+        caption = f"""
+🏆 **{ach['name']}**
+
+{ach['emoji']} _{ach['desc']}_
+
+✨ +{ach['xp']} XP
+
+_Parabéns por desbloquear este badge!_
+"""
+        with open(badge_path, "rb") as photo:
+            await query.message.reply_photo(photo=photo, caption=caption, parse_mode="Markdown")
 
     # -----------------------------------------------------------------------
     # TIMELINE
@@ -1518,8 +1941,12 @@ Use /achievements para ver detalhes!
     async def timeline(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Ver timeline de hoje."""
         user = update.effective_user
-        player = self.client.get_player_data(user.id)
 
+        # Track command usage
+        self.client.track_command(user.id, "timeline")
+        self.client.track_timeline_use(user.id)
+
+        player = self.client.get_player_data(user.id)
         today = datetime.now().strftime("%Y-%m-%d")
 
         # Coletar eventos de hoje
@@ -1587,6 +2014,7 @@ Use /achievements para ver detalhes!
     async def oracle(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Pedir insight ao oraculo."""
         user = update.effective_user
+        self.client.track_command(user.id, "oracle")
         player = self.client.get_player_data(user.id)
 
         insights = [
@@ -1726,6 +2154,7 @@ Use /agents para ver analises completas!
     async def ask(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Perguntar aos agentes com raciocínio iterativo (Agentic RAG)."""
         user = update.effective_user
+        self.client.track_command(user.id, "ask")
         query = " ".join(context.args) if context.args else ""
 
         if not query:
@@ -1755,11 +2184,10 @@ anteriores sao lembradas na mesma sessao!_
             sys.path.insert(0, str(self.client.diary_path.parent))
 
             from cloud.agentic.controller import AgenticController
-            from cloud.agentic.session import SessionManager
             from cloud.agentic.budget import AgentBudget
 
-            # Inicializar session manager (para memória de conversa)
-            session_mgr = SessionManager(self.client.diary_path)
+            # Usar session manager em cache
+            session_mgr = self._get_session_manager()
 
             # Obter histórico de conversa
             conversation_history = session_mgr.get_conversation_history(user.id, limit=5)

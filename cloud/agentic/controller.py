@@ -10,6 +10,7 @@ Implementa o padrão ReAct:
 
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -25,17 +26,11 @@ logger = get_logger(__name__)
 # Prompt de sistema para o agente
 SYSTEM_PROMPT = """Você é um agente de IA do DiaryMCP que ajuda desenvolvedores a entender seu histórico de código.
 
-## SUAS CAPACIDADES
-Você tem acesso a ferramentas para buscar informações no histórico do projeto:
-- search_semantic: Busca semântica por texto
-- get_entry_detail: Detalhes de uma entrada específica
-- list_recent: Lista entradas recentes
-- filter_by_branch: Filtra por branch
-- get_player_stats: Dados do jogador (XP, nível, mood)
+Você tem acesso a ferramentas para buscar informações no histórico do projeto. Use-as quando precisar de mais contexto.
 
 ## REGRAS DE DECISÃO
 
-**BUSQUE MAIS INFORMAÇÃO quando:**
+**USE UMA FERRAMENTA quando:**
 - A pergunta menciona algo ESPECÍFICO não encontrado no contexto atual
 - Os resultados existentes têm baixa relevância (similarity < 50%)
 - O usuário pede "mais detalhes" ou "explique melhor"
@@ -44,34 +39,11 @@ Você tem acesso a ferramentas para buscar informações no histórico do projet
 **RESPONDA DIRETAMENTE quando:**
 - O contexto atual contém informação SUFICIENTE
 - A pergunta é genérica ou conceitual
-- Você já fez 3+ buscas e precisa dar uma resposta
-- Alta confiança no que encontrou (similarity > 70%)
+- Você já tem resultados com alta relevância (similarity > 70%)
+- Já fez várias buscas e precisa dar uma resposta
 
-## FORMATO DE RESPOSTA
-
-Sempre responda em JSON válido:
-
-Se precisar buscar mais:
-{
-    "thought": "Seu raciocínio sobre o que ainda precisa",
-    "action": "nome_da_tool",
-    "params": {"param1": "valor1"}
-}
-
-Se puder responder:
-{
-    "thought": "Seu raciocínio sobre por que tem informação suficiente",
-    "action": "respond",
-    "params": {
-        "message": "Sua resposta em Markdown para o usuário",
-        "confidence": 0.85
-    }
-}
-
-## IMPORTANTE
-- SEMPRE inclua "thought" explicando seu raciocínio
-- SEMPRE use "action": "respond" para finalizar - nunca responda texto livre
-- Use Markdown na resposta final (negrito, listas, etc)
+## FORMATO
+- Use Markdown na resposta (negrito, listas, etc)
 - Responda em português
 - Seja conciso mas completo
 """
@@ -286,56 +258,60 @@ class AgenticController:
 
     async def _reason(self, state: AgentState) -> Optional[Dict[str, Any]]:
         """
-        Chama o LLM para raciocínio.
+        Chama o LLM para raciocínio usando Function Calling nativo.
 
-        Monta o prompt com:
-        - Contexto inicial
-        - Resultados de tools anteriores
-        - Histórico de conversação
-        - Pergunta atual
+        Usa asyncio.to_thread() para evitar bloquear o event loop.
 
-        Retorna a decisão do LLM (action + params).
+        Retorna:
+            - {"action": "respond", "params": {"message": "..."}} se LLM respondeu
+            - {"action": "tool_name", "params": {...}} se LLM quer usar tool
+            - None em caso de erro
         """
-        # Montar mensagens para o LLM
-        messages = self._build_messages(state)
+        # Montar prompt com contexto
+        user_message = self._build_messages(state)
 
         try:
             client = self._get_llm_client()
 
-            # Chamar LLM
-            response = client.call(
-                system_prompt=SYSTEM_PROMPT,
-                user_message=messages,
-                temperature=0.3
+            # Obter schema das tools no formato OpenAI
+            tools_schema = self.tools.get_openai_tools_schema()
+
+            # Chamar LLM com tools usando asyncio.to_thread para não bloquear
+            response = await asyncio.to_thread(
+                client.call_with_tools,
+                SYSTEM_PROMPT,
+                user_message,
+                tools_schema,
+                0.3  # temperature
             )
 
-            # Parsear resposta JSON
-            content = response.content.strip()
+            # Verificar se LLM quer usar uma tool
+            if response.tool_calls:
+                # Pegar a primeira tool call (geralmente só tem uma)
+                tool_call = response.tool_calls[0]
+                logger.info("LLM escolheu tool: %s", tool_call["name"])
+                return {
+                    "action": tool_call["name"],
+                    "params": tool_call["arguments"]
+                }
 
-            # Tentar extrair JSON de blocos de código
-            if "```json" in content:
-                content = content.split("```json")[1].split("```")[0]
-            elif "```" in content:
-                content = content.split("```")[1].split("```")[0]
-
-            try:
-                parsed = json.loads(content.strip())
-                logger.info("LLM thought: %s", parsed.get("thought", "")[:100])
-                logger.info("LLM action: %s", parsed.get("action", ""))
-                return parsed
-            except json.JSONDecodeError:
-                logger.error("Resposta do LLM não é JSON válido: %s", content[:200])
-                # Tentar extrair ação de texto livre
-                if "respond" in content.lower():
-                    return {
-                        "thought": "Fallback: tentando responder",
-                        "action": "respond",
-                        "params": {"message": content, "confidence": 0.5}
+            # Se não tem tool_calls, LLM quer responder diretamente
+            if response.content:
+                logger.info("LLM decidiu responder diretamente")
+                return {
+                    "action": "respond",
+                    "params": {
+                        "message": response.content,
+                        "confidence": 0.8
                     }
-                return None
+                }
+
+            # Resposta vazia
+            logger.warning("LLM retornou resposta vazia")
+            return None
 
         except Exception as e:
-            logger.error("Erro ao chamar LLM: %s", e)
+            logger.error("Erro ao chamar LLM: %s", e, exc_info=True)
             return None
 
     def _build_messages(self, state: AgentState) -> str:
@@ -395,9 +371,6 @@ class AgenticController:
         # Pergunta atual
         parts.append("## PERGUNTA DO USUÁRIO")
         parts.append(state.query)
-        parts.append("")
-
-        parts.append("## SUA DECISÃO (responda em JSON)")
 
         return "\n".join(parts)
 

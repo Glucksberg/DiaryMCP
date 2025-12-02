@@ -161,6 +161,12 @@ def create_bot(config: dict) -> Application:
     ))
     logger.info("Callback registrado: download_search")
 
+    app.add_handler(CallbackQueryHandler(
+        handlers.badge_callback,
+        pattern="^badge_"
+    ))
+    logger.info("Callback registrado: badge")
+
     return app
 
 

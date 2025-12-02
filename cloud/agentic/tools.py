@@ -45,7 +45,22 @@ class ToolRegistry:
     def __init__(self, diary_path: str | Path):
         self.diary_path = Path(diary_path)
         self._tools: Dict[str, ToolDefinition] = {}
+        self._searcher = None  # Cache do EntrySearcher
+
+        # Adicionar path do projeto ao sys.path uma única vez
+        import sys
+        project_path = str(self.diary_path.parent)
+        if project_path not in sys.path:
+            sys.path.insert(0, project_path)
+
         self._register_default_tools()
+
+    def _get_searcher(self):
+        """Obtém instância do EntrySearcher (lazy loading com cache)."""
+        if self._searcher is None:
+            from local.search.searcher import EntrySearcher
+            self._searcher = EntrySearcher(self.diary_path)
+        return self._searcher
 
     def _register_default_tools(self):
         """Registra as tools padrão do sistema."""
@@ -258,11 +273,7 @@ class ToolRegistry:
     def _search_semantic(self, query: str, limit: int = 5) -> List[Dict[str, Any]]:
         """Busca semântica usando FAISS."""
         try:
-            import sys
-            sys.path.insert(0, str(self.diary_path.parent))
-            from local.search.searcher import EntrySearcher
-
-            searcher = EntrySearcher(self.diary_path)
+            searcher = self._get_searcher()
             results = searcher.search(query, top_k=min(limit, 10))
 
             # Formatar resultados de forma compacta
@@ -303,7 +314,7 @@ class ToolRegistry:
                 return {"error": f"Entrada '{entry_id}' não encontrada"}
 
             # Carregar primeira correspondência
-            with open(matching_files[0]) as f:
+            with open(matching_files[0], encoding='utf-8') as f:
                 entry = json.load(f)
 
             # Extrair informações relevantes
@@ -323,11 +334,7 @@ class ToolRegistry:
     def _list_recent(self, limit: int = 10) -> List[Dict[str, Any]]:
         """Lista entradas recentes."""
         try:
-            import sys
-            sys.path.insert(0, str(self.diary_path.parent))
-            from local.search.searcher import EntrySearcher
-
-            searcher = EntrySearcher(self.diary_path)
+            searcher = self._get_searcher()
             results = searcher.get_recent_entries(limit=min(limit, 20))
 
             formatted = []
@@ -347,12 +354,7 @@ class ToolRegistry:
     def _filter_by_branch(self, branch: str, limit: int = 10) -> List[Dict[str, Any]]:
         """Filtra entradas por branch."""
         try:
-            import sys
-            sys.path.insert(0, str(self.diary_path.parent))
-            from local.search.searcher import EntrySearcher
-
-            # Usar busca semântica com filtro de branch
-            searcher = EntrySearcher(self.diary_path)
+            searcher = self._get_searcher()
             # Buscar todas e filtrar (não ideal, mas funciona)
             results = searcher.search(branch, top_k=50, filters={"branch": branch})
 
@@ -378,7 +380,7 @@ class ToolRegistry:
             if not player_file.exists():
                 return {"error": "Jogador não encontrado", "user_id": user_id}
 
-            with open(player_file) as f:
+            with open(player_file, encoding='utf-8') as f:
                 player = json.load(f)
 
             # Extrair dados relevantes
